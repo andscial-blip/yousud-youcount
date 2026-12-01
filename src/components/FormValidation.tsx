@@ -1,11 +1,16 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 // Errori dei campi nello stile dell'app invece del fumetto del browser («Please fill out this field»), in tutti i moduli
 // (revisione 19/11: richiesta di anticipo e segnalazione d'errore vuote). Il controllo resta quello del browser (required, min…):
 // qui si cambia solo come viene mostrato.
 export function FormValidation() {
+  // «Sveglia» (1/12): dopo un'azione del server o un cambio di pagina, a volte React teneva pronta la nuova schermata
+  // senza mostrarla finché qualcos'altro non ridisegnava (fino a 30 secondi, il giro dell'indicatore di sincronizzazione):
+  // sul telefono «Salva la bozza» o «Emetti» sembravano non funzionare. Un ridisegno a vuoto subito dopo la risposta la sblocca.
+  const [, kick] = useState(0);
   useEffect(() => {
+    const wake = () => [80, 350, 1000, 2500, 6000].forEach((ms) => setTimeout(() => kick((n) => n + 1), ms));
     let lastFocus = 0;
     const msgOf = (el: HTMLInputElement) => {
       const fr = document.documentElement.lang === 'fr';
@@ -47,10 +52,15 @@ export function FormValidation() {
     const origFetch = window.fetch;
     window.fetch = function (input: RequestInfo | URL, init?: RequestInit) {
       const h = init?.headers;
-      const isAction = init?.method === 'POST' && Boolean(h) && (h instanceof Headers ? h.has('Next-Action') : Object.keys(h as Record<string, string>).some((k) => k.toLowerCase() === 'next-action'));
-      if (!isAction) return origFetch.call(window, input, init);
+      const has = (name: string) => Boolean(h) && (h instanceof Headers ? h.has(name) : Object.keys(h as Record<string, string>).some((k) => k.toLowerCase() === name));
+      const isAction = init?.method === 'POST' && has('next-action');
+      if (!isAction) {
+        // cambio di pagina interno (non le pre-letture): stessa sveglia all'arrivo della risposta
+        if (!has('rsc') || has('next-router-prefetch')) return origFetch.call(window, input, init);
+        return origFetch.call(window, input, init).then((r) => { wake(); return r; });
+      }
       inflight++;
-      const done = () => { inflight = Math.max(0, inflight - 1); if (!inflight) setTimeout(() => { if (!inflight) clearBusy(); }, 400); };
+      const done = () => { wake(); inflight = Math.max(0, inflight - 1); if (!inflight) setTimeout(() => { if (!inflight) clearBusy(); }, 400); };
       return origFetch.call(window, input, init).then((r) => { done(); return r; }, (e) => { done(); throw e; });
     } as typeof window.fetch;
     const onSubmit = (e: Event) => {

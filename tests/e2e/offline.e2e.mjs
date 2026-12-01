@@ -165,6 +165,53 @@ try {
     await ctx.setOffline(false);
   });
 
+  // 1/12: campo senza dati. Il telefono risulta «in linea» ma nessuno risponde (server fermo, Supabase muto):
+  // l'app si apre dalla copia, «+» apre il modulo, «Registra» conferma subito e il movimento parte al ritorno della rete.
+  await check('rete morta con telefono «in linea»: apro l\'app, tocco +, foto, Registra; poi arriva al server', async () => {
+    const DEAD = `${DESC} rete morta`;
+    const p2 = await ctx.newPage();
+    await ctx.route(`${stack.url}/**`, () => {});
+    process.kill(-app.pid, 'SIGSTOP');
+    try {
+      const t0 = Date.now();
+      await p2.goto(`${base}/`, { waitUntil: 'commit', timeout: 20000 });
+      await p2.locator('a.bplus:visible').click({ timeout: 10000 });
+      await p2.locator('#amount').waitFor({ timeout: 15000 });
+      assert.ok(Date.now() - t0 < 12000, `modulo aperto in ${Date.now() - t0} ms`);
+      await p2.fill('#amount', '31000');
+      await p2.fill('#desc', DEAD);
+      await p2.selectOption('#account', { label: 'Cassa Madagascar (contanti) · MGA' });
+      await p2.selectOption('#category', { index: 1 });
+      await p2.selectOption('#project', { index: 1 });
+      await p2.locator('input[type=file]').nth(1).setInputFiles(new URL('./fixtures/scontrino.jpg', import.meta.url).pathname);
+      await p2.getByRole('button', { name: /^Usa/ }).first().click({ timeout: 15000 });
+      const t1 = Date.now();
+      await p2.getByRole('button', { name: 'Registra' }).click();
+      await p2.getByText(/Salvato sul telefono|l'invio si completa da solo/).first().waitFor({ timeout: 10000 });
+      assert.ok(Date.now() - t1 < 8000, `conferma in ${Date.now() - t1} ms`);
+    } finally { process.kill(-app.pid, 'SIGCONT'); await ctx.unroute(`${stack.url}/**`); }
+    await p2.evaluate(() => window.dispatchEvent(new Event('online')));
+    let n = 0;
+    for (let i = 0; i < 80 && n !== 1; i++) { n = (await pool.query('select count(*)::int n from movements where description = $1', [DEAD])).rows[0].n; if (n !== 1) await p2.waitForTimeout(500); }
+    assert.equal(n, 1, 'il movimento arriva al server al ritorno della rete');
+    await p2.close();
+  });
+
+  // 1/12: dopo «Salva la bozza» la scheda del documento a volte compariva solo dopo 30 secondi (nuova schermata pronta
+  // ma non mostrata finché qualcos'altro non ridisegnava). Otto salvataggi di fila: ognuno deve cambiare pagina subito.
+  await check('documenti emessi dal telefono: «Salva la bozza» cambia pagina subito, otto volte su otto', async () => {
+    const slow = [];
+    for (let i = 0; i < 8; i++) {
+      await page.goto(`${base}/documenti-emessi/nuovo?tipo=QUI`);
+      await page.fill('#df-party_name', `Prova ${i}`); await page.fill('#df-amount', '10'); await page.fill('#df-desc', 'Prova');
+      const t0 = Date.now();
+      await page.getByRole('button', { name: /Salva la bozza/ }).click();
+      await page.waitForURL(/ok=saved/, { timeout: 45000 });
+      if (Date.now() - t0 > 3000) slow.push(Date.now() - t0);
+    }
+    assert.deepEqual(slow, [], 'salvataggi lenti (ms)');
+  });
+
   await check('rete lenta: la copia salvata compare entro 4 secondi, poi «Dati nuovi · Aggiorna»', async () => {
     const slow = async (route) => { await new Promise((r) => setTimeout(r, 7000)); await route.continue().catch(() => {}); };
     const isMov = (u) => new URL(u).pathname === '/movimenti';

@@ -4,8 +4,9 @@
  *   Senza copia: si aspetta la rete; se manca, la pagina /offline.
  * - Ogni copia salvata porta in testa un commento <!--yc-cached-at:…-->: l'app lo legge e avvisa
  *   «stai vedendo i dati salvati il …».
- * - Navigazione interna (richieste RSC di Next): se la rete non risponde entro 2,5 secondi e c'è una copia
- *   della pagina, la richiesta fallisce subito, Next ricarica la pagina intera e risponde la copia salvata.
+ * - Navigazione interna (richieste RSC di Next, pre-letture comprese): se la rete non risponde entro 3 secondi e c'è
+ *   una copia della pagina, la richiesta fallisce subito, Next ricarica la pagina intera e risponde la copia salvata.
+ *   Senza copia l'attesa massima è di 12 secondi, poi la pagina /offline: mai un'attesa senza fine.
  * - File statici con hash (_next/static, icone): cache prima.
  * - Dati (Supabase, /api): mai in cache qui. I dati offline stanno in IndexedDB (coda d'invio),
  *   così il database centrale resta l'archivio ufficiale.
@@ -15,6 +16,7 @@
 const VERSION = 'youcount-v5';
 const SHELL = ['/offline', '/manifest.webmanifest', '/icons/icon-192.png', '/brand/youcount-mark.svg', '/brand/yousud-logo-512.png'];
 const WAIT_MS = 3000;          // oltre questo tempo, con una copia salvata, si usa la copia
+const NOCOPY_MS = 12000;       // senza copia: oltre questo tempo si mostra la pagina «senza rete» invece di aspettare all'infinito
 let slowUntil = 0;             // rete appena risultata lenta: per 15 secondi la copia si usa quasi subito
 const FRESH_MS = 30 * 60e3;    // "warm" di una pagina: non la riscarica se la copia ha meno di 30 minuti
 
@@ -68,7 +70,13 @@ self.addEventListener('fetch', (event) => {
         return res;
       });
       const copy = await cachedPage(key);
-      if (!copy) return net.catch(async () => (await caches.match('/offline')) || Response.error());
+      // senza copia: si aspetta la rete, ma non all'infinito (campo senza dati: il telefono risulta «in linea» e la richiesta resta appesa)
+      if (!copy) {
+        const r = await Promise.race([net.catch(() => 'error'), timeout(NOCOPY_MS)]);
+        if (r !== 'error' && r !== 'timeout') return r;
+        if (r === 'timeout') slowUntil = Date.now() + 15000;
+        return (await caches.match('/offline')) || Response.error();
+      }
       const first = await Promise.race([net.catch(() => 'error'), timeout(Date.now() < slowUntil ? 300 : WAIT_MS)]);
       if (first !== 'error' && first !== 'timeout') return first;
       if (first === 'timeout') slowUntil = Date.now() + 15000;
@@ -83,26 +91,28 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // richieste interne di Next (RSC), escluse le pre-letture: con rete lenta e copia salvata, si passa alla copia
-  if (req.headers.get('RSC') === '1' && !req.headers.get('Next-Router-Prefetch')) {
+  // richieste interne di Next (RSC), pre-letture comprese: se la rete non risponde in tempo la richiesta fallisce subito,
+  // Next ricarica la pagina intera e risponde la copia salvata. Le pre-letture contano quanto le altre (1/12): un tocco su
+  // «+» riusa la pre-lettura in corso, e con la rete morta ma il telefono «in linea» restava appeso senza fine.
+  if (req.headers.get('RSC') === '1') {
     event.respondWith((async () => {
       const net = fetch(req);
       const copy = await cachedPage(pageKey(req.url));
-      if (!copy) return net;
-      const first = await Promise.race([net.catch(() => 'error'), timeout(WAIT_MS)]);
+      const wait = copy ? (Date.now() < slowUntil ? 300 : WAIT_MS) : NOCOPY_MS;
+      const first = await Promise.race([net.catch(() => 'error'), timeout(wait)]);
       if (first !== 'error' && first !== 'timeout') return first;
       if (first === 'timeout') slowUntil = Date.now() + 15000;
-      return Response.error();                                 // Next ricarica la pagina intera: risponde la copia
+      return Response.error();
     })());
     return;
   }
 
   if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/') || url.pathname.startsWith('/brand/')) {
     event.respondWith(
-      caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+      caches.match(req).then((hit) => hit || Promise.race([fetch(req).then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
         return res;
-      })),
+      }), timeout(NOCOPY_MS).then(() => Response.error())])),
     );
   }
 });
@@ -120,9 +130,13 @@ async function warm(urls, force) {
       // file JS/CSS citati nella pagina, anche nei dati React ("static/chunks/…" senza il prefisso /_next/)
       const assets = [...new Set((html.match(/static\/(?:chunks|css|media)\/[^"'\s\\]+?\.(?:js|css)/g) || []).map((a) => `/_next/${a}`))];
       await Promise.all(assets.map(async (a) => {
-        if (await cache.match(a)) return;
-        const r = await fetch(a);
-        if (r.ok) await cache.put(a, r);
+        let r = await cache.match(a);
+        if (!r) { r = await fetch(a); if (!r.ok) return; await cache.put(a, r.clone()); }
+        // i caratteri citati nei fogli di stile: senza, con la rete morta il testo aspettava il carattere (1/12)
+        if (a.endsWith('.css')) {
+          const fonts = [...new Set((await r.text()).match(/\/_next\/static\/media\/[^)"'\s]+?\.woff2/g) || [])];
+          await Promise.all(fonts.map(async (f) => { if (await cache.match(f)) return; const fr = await fetch(f); if (fr.ok) await cache.put(f, fr); }));
+        }
       }));
     } catch { /* senza rete o pagina non disponibile: si riprova alla prossima apertura */ }
   }
