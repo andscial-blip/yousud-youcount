@@ -340,8 +340,21 @@ try {
   await check('operatore: niente "Da verificare" né amministrazione nel menu', async () => {
     await op.page.goto(`${base}/altro`);
     const txt = await op.page.locator('main').innerText();
-    assert.doesNotMatch(txt, /Da verificare|Utenti e ruoli|Registro attività/);
-    assert.match(txt, /Controparti/);
+    // 1/12: l'operatore vede solo le proprie spese e i propri contanti: niente Conti, Progetti, Scadenze, Controparti
+    assert.doesNotMatch(txt, /Da verificare|Utenti e ruoli|Registro attività|Controparti|Progetti|Scadenze|Saldi/);
+    assert.match(txt, /Anticipi/);
+    for (const hidden of ['/conti', '/progetti', '/scadenze', '/controparti', '/cambi', '/finanziamenti']) {
+      await op.page.goto(`${base}${hidden}`);
+      assert.match(await op.page.locator('main').innerText(), /non fa parte del tuo profilo/, `${hidden} chiusa all'operatore`);
+    }
+    await op.page.goto(`${base}/movimenti`);
+    assert.equal(await op.page.locator('.mv-mine').count(), 0, 'niente «I miei / Tutti»');
+    // nel database: l'operatore non legge i movimenti inseriti da altri né i saldi delle casse
+    const [{ n: foreign }] = await as(U.op, 'select count(*)::int n from public.movements where created_by <> $1', [U.op]);
+    assert.equal(foreign, 0, 'nessun movimento altrui leggibile dall\'operatore');
+    const cash = await as(U.op, `select count(*)::int n from public.account_balances() where kind <> 'advance'`);
+    assert.equal(cash[0].n, 0, 'nessun saldo di cassa o banca leggibile dall\'operatore');
+    assert.ok((await as(U.resp, 'select count(*)::int n from public.movements where created_by <> $1', [U.resp]))[0].n > 0, 'il responsabile continua a vedere tutto');
     await op.page.goto(`${base}/admin/utenti`);
     assert.match(await op.page.locator('main').innerText(), /riservata agli amministratori/);
   });
@@ -517,14 +530,10 @@ try {
     await p.goto(`${base}/finanziamenti`);
     assert.equal(await p.locator('a.gcard', { hasText: 'Bando scuole di prova' }).locator('.dmark.has').count(), 1);
   });
-  await check('operatore: conta di cassa con differenza rispetto al saldo', async () => {
-    const p = op.page;
+  await check('responsabile: conta di cassa con differenza rispetto al saldo', async () => {
+    // 1/12: la conta di cassa la fa il responsabile; l'operatore non vede i saldi delle casse
+    const p = rs.page;
     await p.goto(`${base}/conti`);
-    // operatore in Madagascar: 2 riquadri (contanti, anticipi), niente Italia né doppione «Madagascar» (V3, giro 18); gli anticipi non sono tra i conti
-    assert.equal(await p.locator('.kpis.dk .kpi').count(), 2);
-    assert.match(await p.locator('.kpis.dk').innerText(), /Casse e Mvola[\s\S]*Anticipi aperti/);
-    assert.equal(await p.locator('#conti-it').count(), 0);
-    assert.equal(await p.locator('.bal-t tbody tr', { hasText: /Anticipi/ }).count(), 0);
     // il nome del conto apre il suo dettaglio, con il collegamento a tutti i suoi movimenti
     await p.locator('.bal-t a.bal-a', { hasText: 'Cassa Madagascar' }).click();
     await p.waitForURL(/\/conti\?conto=[0-9a-f-]{36}(\?.*)?$/);
@@ -844,9 +853,9 @@ try {
     await p.locator('.sig-done', { hasText: 'Ricevuta firmata ✓' }).waitFor();
     const [sg] = (await pool.query(`select d.doc_type, d.mime from advance_requests r join documents d on d.id = r.delivery_document_id where r.purpose = 'PROVA materiale laboratorio'`)).rows;
     assert.deepEqual([sg.doc_type, sg.mime], ['delivery_receipt', 'application/pdf']);
-    // avviso in Scadenze per le ricevute
-    await o.goto(`${base}/scadenze?periodo=30`);
-    await o.locator('ul.dl').getByRole('link', { name: 'Giustificare l’anticipo: Hery' }).waitFor();
+    // avviso tra le cose da fare di chi ha chiesto l'anticipo (1/12: l'operatore non ha più Scadenze)
+    await o.goto(`${base}/`);
+    await o.locator('.tlist').getByText('Anticipi consegnati ad altre persone da giustificare: 1').waitFor();
     // chi ha chiesto l'anticipo per un'altra persona lo vede a parte, con il nome, non tra i propri contanti (revisione 19/11)
     await o.goto(`${base}/anticipi`);
     await o.getByRole('heading', { name: 'Contanti consegnati ad altre persone' }).waitFor();

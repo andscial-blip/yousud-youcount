@@ -3,7 +3,7 @@ import { COUNTRY_SHADES } from '@/lib/palette';
 import Link from 'next/link';
 import { STAFF, can, requireMe } from '@/lib/session';
 import { date, money, nm, rate as fxRate, eurShort } from '@/lib/format';
-import { Empty, ErrorNote } from '@/components/Page';
+import { Denied, Empty, ErrorNote } from '@/components/Page';
 import { BalancesTable, type Balance } from '@/components/Balances';
 import { CountryMark } from '@/components/CountryMark';
 import { CashCounter } from '@/components/CashCounter';
@@ -22,6 +22,8 @@ type Leg = { movement_id: string; side: string; ref: string; op_date: string; de
 export default async function Accounts({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string; conto?: string }> }) {
   const { ok, err, conto } = await searchParams;
   const { supabase, me, t, lang } = await requireMe();
+  // 1/12: l'operatore vede solo le proprie spese e i propri contanti, non i dati dell'ente (scelta del committente)
+  if (me?.role === 'operator') return <Denied text={t('only_op_hidden')} />;
   const L = (it: string, fr: string) => (lang === 'fr' ? fr : it);
   const staff = can(me, STAFF);
   const [{ data, error }, { data: counts }, { data: users }, { data: fxl }] = await Promise.all([

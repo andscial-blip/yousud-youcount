@@ -7,7 +7,6 @@ import type { Me } from '@/lib/session';
 import { date, money } from '@/lib/format';
 import { CIcon } from '@/components/CIcon';
 import { H2 } from '@/components/Page';
-import { DashNotes } from '@/components/DashNotes';
 
 // Dashboard dell'operatore (revisione del 16/11): solo ciò che riguarda chi la apre — contanti che ha in mano, spese da farsi
 // rimborsare, movimenti in attesa di verifica, bozze, le ultime spese con il loro stato e le cose da fare. Niente cifre di tutta
@@ -20,7 +19,7 @@ export async function OperatorHome({ supabase, me, t, lang }: { supabase: Supaba
   const nb = lang === 'fr' ? ' ' : '';
   const now = orgNow();
   const td = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const [{ data: bal }, { data: reqs }, { data: last }, { count: waiting }, { count: drafts }, { data: due }, { data: auts }, { data: fx }, { data: dls }, { data: notesRow }, { data: advAcc }, { data: noDoc }, { data: allAut }, { data: myReports }] = await Promise.all([
+  const [{ data: bal }, { data: reqs }, { data: last }, { count: waiting }, { count: drafts }, { data: due }, { data: auts }, { data: fx }, {}, {}, { data: advAcc }, { data: noDoc }, { data: allAut }, { data: myReports }] = await Promise.all([
     supabase.rpc('account_balances'),
     supabase.from('advance_requests').select('account_id, report_by, status, authorized_amount, amount, currency, beneficiary_id').or(`beneficiary_id.eq.${me.id},requested_by.eq.${me.id}`).in('status', ['requested', 'authorized', 'delivered', 'reported']),
     supabase.from('movements').select('id, ref, op_date, kind, description, amount, currency, amount_eur, sign, status, reimb_status')
@@ -31,8 +30,8 @@ export async function OperatorHome({ supabase, me, t, lang }: { supabase: Supaba
     supabase.from('self_certs').select('id, movement_id').is('signed_at', null).not('document_id', 'is', null).limit(20),
     // stesso tasso di Anticipi (quello del mese di oggi), così lo stesso importo vale gli stessi euro in tutte le pagine
     supabase.rpc('fx_rate_for', { p_date: td }).then((r) => ({ data: r.data != null ? { rate: r.data as number } : null })),
-    supabase.from('deadlines').select('id, title, due_date, status').eq('status', 'open').is('movement_id', null).lte('due_date', `${now.getFullYear() + 1}-12-31`).order('due_date').limit(5),
-    supabase.from('settings').select('value').eq('key', 'dashboard_notes').maybeSingle(),
+    Promise.resolve({}),   // 1/12: le scadenze dell'ente non sono più nella pagina dell'operatore
+    Promise.resolve({}),   // 1/12: le note condivise dell'ente non sono più nella pagina dell'operatore
     supabase.from('accounts').select('id, holder').eq('kind', 'advance'),
     // spese senza giustificativo: serve l'autocertificazione (anche prima che il PDF sia stato preparato)
     supabase.from('movements').select('id, ref').eq('created_by', me.id).not('no_doc_reason', 'is', null).or('status.neq.draft,reimb_status.eq.due').order('created_at', { ascending: false }).limit(20),
@@ -59,7 +58,6 @@ export async function OperatorHome({ supabase, me, t, lang }: { supabase: Supaba
   const dueRows = (due ?? []) as { amount: string; currency: string; amount_eur: string | null }[];
   const dueEur = dueRows.reduce((s, r) => s + (r.currency === 'EUR' ? Number(r.amount) : Number(r.amount_eur ?? 0) || eurOf(Number(r.amount), r.currency)), 0);
   const autRows = (auts ?? []) as { id: string; movement_id: string }[];
-  const notes = notesRow?.value as { text?: string; at?: string; by_name?: string } | null;
   const big = (eur: number, orig?: { v: number; cur: string }) => (
     <><div className="v num">{money(eur, 'EUR', lang)}</div>{orig && orig.cur !== 'EUR' && <div className="s num">{money(orig.v, orig.cur, lang)}</div>}</>);
 
@@ -82,8 +80,12 @@ export async function OperatorHome({ supabase, me, t, lang }: { supabase: Supaba
     sub: reportBy ? L(`Porta le ricevute entro il ${date(reportBy)}`, `Apportez les reçus avant le ${date(reportBy)}`) : L('Registra ogni spesa con «Anticipo»', 'Enregistrez chaque dépense avec « Avance »'),
     href: '/nuovo', act: L('Registra', 'Saisir') });
   if (drafts) todo.push({ lvl: 'do', ic: 'pen', title: L(`Bozze da completare: ${drafts}`, `Brouillons à compléter${nb}: ${drafts}`), sub: L('Non contano finché non premi «Registra»', 'Ils ne comptent pas tant que vous n’appuyez pas sur « Comptabiliser »'), href: '/movimenti?stato=draft', act: L('Apri', 'Ouvrir') });
-  for (const d of ((dls ?? []) as { id: string; title: string; due_date: string }[]).filter((x) => x.due_date <= `${td.slice(0, 8)}31`).slice(0, 3))
-    todo.push({ lvl: d.due_date < td ? 'warn' : 'do', ic: 'cal', title: d.title, sub: date(d.due_date), href: '/scadenze' });
+  // 1/12: niente scadenze dell'ente nella pagina dell'operatore; resta ciò che tocca a lui, compresi gli anticipi
+  // che ha chiesto per altre persone e che vanno giustificati
+  const others = allRq.filter((r) => r.status === 'delivered' && r.beneficiary_id !== me.id);
+  if (others.length) { const by = others.map((r) => r.report_by).filter(Boolean).sort()[0] ?? null;
+    todo.push({ lvl: by && by < td ? 'warn' : 'do', ic: 'wallet', title: L(`Anticipi consegnati ad altre persone da giustificare: ${others.length}`, `Avances remises à d’autres personnes à justifier${nb}: ${others.length}`),
+      sub: by ? L(`Ricevute entro il ${date(by)}`, `Reçus avant le ${date(by)}`) : undefined, href: '/anticipi', act: L('Apri', 'Ouvrir') }); }
   if (!todo.length) todo.push({ lvl: 'ok', ic: 'check', title: L('Tutto in ordine', 'Tout est en ordre'), sub: L('Niente da completare, firmare o giustificare', 'Rien à compléter, signer ou justifier'), href: '/movimenti' });
 
   // H19 (giro 12): stesse pastiglie con icona di Movimenti
@@ -128,10 +130,6 @@ export async function OperatorHome({ supabase, me, t, lang }: { supabase: Supaba
               <li key={i} className={x.lvl}><span className={`dot ${x.lvl}`}><CIcon name={x.ic} size={13} /></span>
                 <div className="tm"><div className="tt"><Link href={x.href}>{x.title}</Link></div>{x.sub && <div className="ts">{x.sub}</div>}</div>
                 <div className="tr" /><div className="ta">{x.act && <Link className="btn small ghost" href={x.href}>{x.act}</Link>}</div></li>))}</ul>
-          </section>
-          <section className="panel h-note">
-            <div className="panel-h"><H2 icon={null} text={L('Note', 'Notes')} /><div className="spacer" /><span className="eyebrow">{L('condivise', 'partagées')}</span></div>
-            <div className="panel-b"><DashNotes text={notes?.text ?? ''} lang={lang} canWrite={true} meta={notes?.at ? `${notes.by_name ?? ''} · ${date(notes.at.slice(0, 10))}` : ''} /></div>
           </section>
         </div>
       </div>

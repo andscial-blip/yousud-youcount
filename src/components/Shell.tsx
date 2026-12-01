@@ -93,7 +93,8 @@ export function PageHeader({ secs, labels, canWrite, years, phoneBrand, phoneSyn
     const q = new URLSearchParams(sp.toString()); q.set('anno', String(y));
     router.push(`${path}?${q.toString()}`);
   };
-  const showYear = YEAR_PATHS.includes(path) || /^\/progetti\/[^/]+$/.test(path);
+  // 1/12: l'operatore lavora sull'anno in corso e non ha «Chiedi all'AI» (le sue pagine non usano l'anno)
+  const showYear = !labels.op && (YEAR_PATHS.includes(path) || /^\/progetti\/[^/]+$/.test(path));
   const ys = years.includes(year) ? years : [...years, year].sort((a, b) => b - a);
   return (
     <header className="phead">
@@ -112,8 +113,8 @@ export function PageHeader({ secs, labels, canWrite, years, phoneBrand, phoneSyn
           <button type="button" className="btn ghost searchbtn" onClick={() => setCmd(true)} aria-label={`${labels.search} ⌘K`} title={`${labels.search} (⌘K)`}>
             <CIcon name="search" size={16} /><span className="not-phone">{labels.search}</span><kbd className="not-phone">⌘K</kbd>
           </button>
-          <Link className="btn ghost askbtn" href="/chiedi" title={labels.lang === 'fr' ? 'Demander à l\'IA' : 'Chiedi all\'AI'} aria-label={labels.lang === 'fr' ? 'Demander à l\'IA' : 'Chiedi all\'AI'}>
-            <CIcon name="spark" size={16} /><span className="not-phone">{labels.lang === 'fr' ? 'IA' : 'AI'}</span></Link>
+          {!labels.op && <Link className="btn ghost askbtn" href="/chiedi" title={labels.lang === 'fr' ? 'Demander à l\'IA' : 'Chiedi all\'AI'} aria-label={labels.lang === 'fr' ? 'Demander à l\'IA' : 'Chiedi all\'AI'}>
+            <CIcon name="spark" size={16} /><span className="not-phone">{labels.lang === 'fr' ? 'IA' : 'AI'}</span></Link>}
           <LangSwitch lang={labels.lang ?? 'it'} />
           {showYear && (
             <label className="yearsel"><span className="vh">{labels.year}</span>
@@ -197,7 +198,7 @@ export function BottomNav({ secs, labels, canWrite }: { secs: NavSec[]; labels: 
   const tab = (id: string) => {
     const s = secs.find((x) => x.id === id);
     if (!s) return <span key={id} />;
-    return <Link key={id} href={s.subs[0]!.href} aria-current={active === id ? 'page' : undefined}><CIcon name={s.ic} size={20} /><span>{id === 'home' && labels.home ? labels.home : s.label}</span></Link>;
+    return <Link key={id} href={s.subs[0]!.href} aria-current={active === id ? 'page' : undefined}><CIcon name={s.ic} size={20} /><span>{id === 'home' && labels.home ? labels.home : id === 'cassa' && s.subs.length === 1 ? s.subs[0]!.label : s.label}</span></Link>;
   };
   const others = secs.filter((s) => !MAIN.includes(s.id));
   return (

@@ -3,7 +3,7 @@ import { loadProjectColors } from '@/lib/palette';
 import Link from 'next/link';
 import { requireMe } from '@/lib/session';
 import { money, eurShort } from '@/lib/format';
-import { Empty, ErrorNote, H2 } from '@/components/Page';
+import { Denied, Empty, ErrorNote, H2 } from '@/components/Page';
 import { Donut, Legend, Viz, fixedColors } from '@/components/Charts';
 import { ProjectIcon } from '@/components/ProjectIcon';
 import { THEMES, prjName, themeOf } from '@/lib/project-theme';
@@ -21,7 +21,9 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const now = orgNow();
   const year = Number(sp.anno) || now.getFullYear();
-  const { supabase, t, lang } = await requireMe();
+  const { supabase, me, t, lang } = await requireMe();
+  // 1/12: l'operatore vede solo le proprie spese e i propri contanti, non i dati dell'ente (scelta del committente)
+  if (me?.role === 'operator') return <Denied text={t('only_op_hidden')} />;
   const L = (it: string, fr: string) => (lang === 'fr' ? fr : it);
   const { data: bud } = await supabase.from('budgets').select('id').eq('year', year).eq('status', 'approved').maybeSingle();
   const prjColsP = loadProjectColors(supabase);

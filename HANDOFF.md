@@ -551,3 +551,17 @@ Richiesta del committente: usa sia iPhone sia Android, «deve essere tutto perfe
 **Perché l'allineamento dei Progetti era sfuggito**: i controlli misuravano altezza delle schede e colonne, non le righe dentro le schede; e i dati dimostrativi non avevano titoli che andassero a capo a quella larghezza.
 
 **Limiti dichiarati**: nessuna prova su un iPhone o un Android fisico. Le sette prove ancora rosse con `MOBILE=1` sono asserzioni scritte per il computer (menu laterale, righe di tabella che sul telefono sono schede), non difetti dell'app; vanno riscritte per il telefono.
+
+## 01/12 (terza parte) — operatore: solo le proprie spese e i propri contanti
+
+Decisione del committente: l'operatore vede solo i propri contanti e non vede le spese dei colleghi. Gli utenti li invita lui da Impostazioni › Utenti.
+
+- **Menu** (`src/lib/nav.ts`, `noOp`): all'operatore restano Dashboard, Movimenti (Registro, Da rimborsare), Anticipi, Documenti (emessi, giustificativi), Guida, Impostazioni. Tolti Conti, Cambi, Scadenze, Controparti, Progetti e finanziamenti. In basso «Anticipi» al posto di «Conti». Sottotitoli del menu dedicati (`hint_*_op`).
+- **Pagine chiuse** anche scrivendo l'indirizzo: `/conti`, `/scadenze`, `/controparti`, `/cambi`, `/progetti`, `/finanziamenti` (messaggio `only_op_hidden`).
+- **Movimenti**: sempre e solo quelli inseriti da lui; tolto «I miei / Tutti».
+- **Home dell'operatore**: tolte le note condivise e le scadenze dell'ente; aggiunto «Anticipi consegnati ad altre persone da giustificare». Tolti anno e «Chiedi all'AI» dall'intestazione.
+- **Conta di cassa**: non più dell'operatore (mostrava il saldo della cassa); la fa il responsabile.
+- **Database** (`20261201000100_operator_own_only.sql`, DA APPLICARE IN PRODUZIONE dopo il via del committente): `movements_select` per l'operatore = inseriti da lui, più i movimenti sui conti anticipo delle richieste fatte da lui o a suo nome; `account_balances()` gli restituisce solo quei conti. Documenti e giustificativi seguono i movimenti.
+- **Conseguenze note**: l'avviso «possibile doppione» per l'operatore guarda solo i suoi movimenti (i doppioni tra persone diverse li vede chi verifica); le segnalazioni d'errore dell'operatore restano tra le cose da fare, non più in Scadenze.
+- **Prove**: asserzioni a livello di database nella prova del menu operatore; `ROLE=operator` in `layout.e2e.mjs` (prima l'impaginazione si misurava solo con il super amministratore: così era sfuggita la descrizione che usciva dal riquadro in «Da rimborsare»).
+- **Inviti**: `inviteUserByEmail` richiede `SUPABASE_SERVICE_ROLE_KEY` su Vercel e un servizio di posta su Supabase; in produzione non è mai stato usato (un solo profilo). Da provare con un indirizzo del committente prima di invitare la squadra.

@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { can, requireMe, STAFF } from '@/lib/session';
 import { date, money, signedMoney, eurShort, nbText } from '@/lib/format';
 import { prjName } from '@/lib/project-theme';
-import { Empty, PageHead, Panel } from '@/components/Page';
+import { Denied, Empty, PageHead, Panel } from '@/components/Page';
 import { BudgetTable, type BudgetRow } from '@/components/Budget';
 import { MonthBars, Viz } from '@/components/Charts';
 import { DOC_TYPES } from '@/lib/doc-model';
@@ -28,6 +28,8 @@ export default async function ProjectDetail({ params, searchParams }: {
   const now = orgNow();
   const year = Number(sp.anno) || now.getFullYear();
   const { supabase, me, t, lang } = await requireMe();
+  // 1/12: l'operatore vede solo le proprie spese e i propri contanti, non i dati dell'ente (scelta del committente)
+  if (me?.role === 'operator') return <Denied text={t('only_op_hidden')} />;
   const L = (it: string, fr: string) => (lang === 'fr' ? fr : it);
   const { data: p } = await supabase.from('projects').select('id, name, kind, start_date, end_date, demo, theme').eq('id', id).maybeSingle();
   if (!p) notFound();

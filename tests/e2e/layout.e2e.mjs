@@ -263,17 +263,32 @@ try {
     '/admin/utenti', '/admin/conti', '/admin/progetti', '/admin/piano-conti', '/admin/periodi', '/cambi', '/admin/impostazioni', '/admin/dati', '/admin/registro', '/chiedi',
     '/preventivo', '/preventivo?grafico=progetti', '/preventivo?grafico=flussi', '/preventivo?nuova=1', '/preventivo/riepilogo', '/preventivo/riepilogo?schema=1', '/analisi?vista=budget', '/nuovo?tipo=expense&data=2026-11-03&importo=1234&desc=Riga%20estratto', '/scadenze', '/scadenze?vista=calendario', '/documenti-emessi', `/documenti-emessi/${S.doc0}`,
     '/documenti-emessi/nuovo?tipo=NRS', '/documenti-emessi/nuovo', '/documenti-emessi/nuovo?tipo=DIC', '/documenti-emessi/nuovo?tipo=BDC', '/analisi?vista=andamento', '/analisi?vista=uscite', '/analisi?vista=entrate', '/analisi?vista=progetti', '/report?tipo=mensile', '/report?tipo=categorie', '/report?tipo=fornitori', '/report?tipo=nodoc', '/report?tipo=cassa'];
+  // ROLE=operator: le stesse misure con il profilo dell'operatore (1/12: prima si misurava solo il super amministratore).
+  // Una parte dei movimenti dimostrativi passa a suo nome, così le sue pagine hanno contenuto vero.
+  let WHO = { email: 'andrea@test.local', id: S.sa };
+  if (process.env.ROLE === 'operator') {
+    const op = (await pool.query(`insert into auth.users(email, raw_app_meta_data, raw_user_meta_data) values ($1, $2, $3) returning id`,
+      ['operatore@test.local', { role: 'operator' }, { full_name: 'Fanomezantsoa Rakotondrabe' }])).rows[0].id;
+    await pool.query('update profiles set all_projects = true where id = $1', [op]);
+    const c = await pool.connect();
+    try { await c.query('begin'); await c.query(`set local session_replication_role = replica`);
+      await c.query(`update movements set created_by = $1 where id = $2 or id in (select id from movements where kind = 'expense' and currency = 'MGA' order by op_date desc limit 40)`, [op, S.movId]);
+      await c.query('commit'); } catch (e) { await c.query('rollback'); console.log('movimenti dell\'operatore non assegnati:', e.message); } finally { c.release(); }
+    WHO = { email: 'operatore@test.local', id: op };
+    PAGES.splice(0, PAGES.length, '/', '/movimenti', `/movimenti/${S.movId}`, '/movimenti?stato=draft', '/nuovo', '/rimborsi', '/anticipi', '/anticipi?nuova=1', '/documenti-emessi', '/documenti-emessi/nuovo',
+      '/documenti-emessi/nuovo?tipo=QUI', '/documenti', '/guida', '/altro', '/account', '/account/password', '/sincronizzazione', '/conti');
+  }
   // ONLY_PATHS=/a,/b: controlla solo quelle pagine (anche con ?parametri; /a/* = tutte le pagine sotto /a/) — prova rapida
   const ONLY = (process.env.ONLY_PATHS ?? '').split(',').filter(Boolean);
   if (ONLY.length) PAGES.splice(0, PAGES.length, ...PAGES.filter((x) => ONLY.some((o) => x === o || x.startsWith(`${o}?`) || (o.endsWith('*') && x.startsWith(o.slice(0, -1))))));
   for (const lang of LANGS) {
-    await pool.query('update profiles set lang = $1 where id = $2', [lang, S.sa]);
+    await pool.query('update profiles set lang = $1 where id = $2', [lang, WHO.id]);
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: process.env.DARK ? 'dark' : 'light' });
     await ctx.addCookies([{ name: 'lang', value: lang, url: base }]);
     const page = await ctx.newPage();
     await page.goto(`${base}/`);
     await page.waitForURL(/\/login/);
-    await page.fill('#email', 'andrea@test.local');
+    await page.fill('#email', WHO.email);
     await page.fill('#password', TEST_PASSWORD);
     await page.click('button[type=submit]');
     await page.waitForURL(`${base}/`, { timeout: 60000 });

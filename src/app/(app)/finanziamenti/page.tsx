@@ -3,7 +3,7 @@ import { todayYmd, orgNow } from '@/lib/today';
 import Link from 'next/link';
 import { can, requireMe, RESP } from '@/lib/session';
 import { date, money, eurShort } from '@/lib/format';
-import { Empty, ErrorNote, H2 } from '@/components/Page';
+import { Denied, Empty, ErrorNote, H2 } from '@/components/Page';
 import { CIcon } from '@/components/CIcon';
 import { Donut, Legend, Viz } from '@/components/Charts';
 import { REST } from '@/lib/palette';
@@ -21,6 +21,8 @@ const MESI_S = { it: ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 's
 export default async function Grants({ searchParams }: { searchParams: Promise<{ err?: string; stato?: string; nuovo?: string }> }) {
   const sp = await searchParams;
   const { supabase, me, t, lang } = await requireMe();
+  // 1/12: l'operatore vede solo le proprie spese e i propri contanti, non i dati dell'ente (scelta del committente)
+  if (me?.role === 'operator') return <Denied text={t('only_op_hidden')} />;
   const L = (it: string, fr: string) => (lang === 'fr' ? fr : it);
   const today = todayYmd();
   const [{ data, error }, { data: donors }, { data: projects }, { data: moves }, { data: rate }] = await Promise.all([

@@ -45,7 +45,8 @@ export default async function Movements({ searchParams }: { searchParams: Promis
   };
   // l'operatore vede per prima cosa i propri movimenti; «Tutti» mostra anche quelli dei progetti assegnati (revisione operatore, 16/11)
   const isOp = me!.role === 'operator';
-  const mine = isOp ? sp.mie !== '0' : sp.mie === '1';
+  // 1/12: l'operatore vede soltanto i movimenti inseriti da lui (scelta del committente); niente più «Tutti»
+  const mine = isOp ? true : sp.mie === '1';
   const page = Math.max(1, Math.min(1000, Number(sp.p) || 1));
   // operatore, vista «Tutti» (revisione 20/11): i movimenti delle casse e degli anticipi del Madagascar, più i propri;
   // non i movimenti dei conti bancari e italiani, che vedono responsabili e amministratori
@@ -206,9 +207,7 @@ export default async function Movements({ searchParams }: { searchParams: Promis
 
       {/* l'operatore: niente riquadri contabili, la lista subito sotto le schede con una riga di riepilogo (revisione operatore, 16/11) */}
       {isOp && <p className="muted mv-oprow">{total === 1 ? L('1 movimento', '1 mouvement') : L(`${num(total, lang)} movimenti`, `${num(total, lang)} mouvements`)}{nRec > 0 && <> · <Link href={href({ stato: 'recorded' })}>{L(`${num(nRec, lang)} da verificare`, `${num(nRec, lang)} à vérifier`)}</Link></>}</p>}
-      {isOp && <nav className="seg mv-mine" aria-label={L('Quali movimenti', 'Quels mouvements')}>
-        <Link href={href({ mie: '' })} scroll={false} aria-current={mine ? 'true' : undefined}>{L('I miei', 'Les miens')}</Link>
-        <Link href={href({ mie: '0' })} scroll={false} aria-current={!mine ? 'true' : undefined}>{L('Tutti', 'Tous')}</Link></nav>}
+
       <Panel>
         <FilterBar action="/movimenti" lang={lang} hidden={cur.mie ? { mie: cur.mie } : undefined} search={{ value: term, placeholder: t('search_mov') }}
           after={<a className="btn fb-exp" href={expHref} aria-label={expLabel} title={L('Scarica tutti i movimenti dell’anno: non segue i filtri', 'Télécharge tous les mouvements de l’année : ne suit pas les filtres')}><Ico name="download" /><span>{expLabel}</span></a>}

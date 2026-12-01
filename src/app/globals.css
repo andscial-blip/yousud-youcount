@@ -3066,3 +3066,7 @@ table.t tbody tr > th, table.t tbody tr > td { border-bottom-color: var(--line-2
    icona e numero non stavano più sulla linea delle caselle vicine) */
 .g-idx { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .g-idx a > span { white-space: nowrap; }
+
+/* 1/12 — Operatore, «Da rimborsare» su telefono: la descrizione lunga va a capo (prima usciva dal riquadro e finiva sotto l'importo) */
+.rb-recent.rb-mine .rb-t a { white-space: normal; overflow-wrap: anywhere; }
+.rb-recent.rb-mine > li { align-items: start; }

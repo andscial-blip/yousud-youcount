@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { can, requireMe, RESP, STAFF } from '@/lib/session';
 import { date, money, eurShort, nbText } from '@/lib/format';
-import { Empty, H2, Panel } from '@/components/Page';
+import { Denied, Empty, H2, Panel } from '@/components/Page';
 import { BudgetTable, type BudgetRow } from '@/components/Budget';
 import { Legend, Lines, Viz } from '@/components/Charts';
 import { DonorMark } from '@/components/DonorMark';
@@ -25,6 +25,8 @@ export default async function GrantDetail({ params, searchParams }: {
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const sp = await searchParams;
   const { supabase, me, t, lang } = await requireMe();
+  // 1/12: l'operatore vede solo le proprie spese e i propri contanti, non i dati dell'ente (scelta del committente)
+  if (me?.role === 'operator') return <Denied text={t('only_op_hidden')} />;
   const L = (it: string, fr: string) => (lang === 'fr' ? fr : it);
   const today = todayYmd();
   const { data: g } = await supabase.from('grants')

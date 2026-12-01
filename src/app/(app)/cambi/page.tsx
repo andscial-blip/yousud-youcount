@@ -5,7 +5,7 @@ import { FilterBar } from '@/components/FilterBar';
 import { RESP, can, requireMe } from '@/lib/session';
 import { date, dateTime } from '@/lib/format';
 import { MESI_L } from '@/lib/viz';
-import { ErrorNote, PageHead, Panel } from '@/components/Page';
+import { Denied, ErrorNote, PageHead, Panel } from '@/components/Page';
 import { Lines, Viz } from '@/components/Charts';
 import { saveRate } from './actions';
 
@@ -20,6 +20,8 @@ type Rate = { year: number; month: number; rate: string; source: string | null; 
 export default async function Rates({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string; anno?: string; q?: string; mese?: string }> }) {
   const sp = await searchParams;
   const { supabase, me, t, lang } = await requireMe();
+  // 1/12: l'operatore vede solo le proprie spese e i propri contanti, non i dati dell'ente (scelta del committente)
+  if (me?.role === 'operator') return <Denied text={t('only_op_hidden')} />;
   const L = (it: string, fr: string) => (lang === 'fr' ? fr : it);
   const loc = lang === 'fr' ? 'fr-FR' : 'it-IT';
   const year = Number(sp.anno) || orgYear();

@@ -1,5 +1,5 @@
 import { can, requireMe, RESP, type Role } from '@/lib/session';
-import { Empty, ErrorNote, PageHead, Panel, SearchBox } from '@/components/Page';
+import { Denied, Empty, ErrorNote, PageHead, Panel, SearchBox } from '@/components/Page';
 import { EditRow, F, Flash, Hidden, SaveBar } from '@/components/Admin';
 import { saveCounterpartyPrivate, saveRow } from '../admin/actions';
 
@@ -17,6 +17,8 @@ export default async function Counterparties({ searchParams }: { searchParams: P
   const { ok, err, q: q0 = '' } = await searchParams;
   const term = q0.trim().slice(0, 60).toLowerCase();
   const { supabase, me, t } = await requireMe();
+  // 1/12: l'operatore vede solo le proprie spese e i propri contanti, non i dati dell'ente (scelta del committente)
+  if (me?.role === 'operator') return <Denied text={t('only_op_hidden')} />;
   const resp = can(me, RESP);
   const [{ data: all, error }, { data: priv }] = await Promise.all([
     supabase.from('counterparties').select('id, name, kind, vat_number, country, active').order('name').limit(1000).returns<Cp[]>(),

@@ -7,7 +7,7 @@ import AmountField from '@/components/AmountField';
 import { advanceLate } from '@/lib/advance-late';
 import { date, money } from '@/lib/format';
 import { DL_CAT, THRESHOLDS, ruleItems, type DlCat } from '@/lib/deadline-rules';
-import { ErrorNote, Panel } from '@/components/Page';
+import { Denied, ErrorNote, Panel } from '@/components/Page';
 import { Viz } from '@/components/Charts';
 import { Ico } from '@/components/Ui';
 import { FilterBar } from '@/components/FilterBar';
@@ -32,6 +32,8 @@ export default async function Deadlines({ searchParams }: {
 }) {
   const sp = await searchParams;
   const { supabase, me, t, lang } = await requireMe();
+  // 1/12: l'operatore vede solo le proprie spese e i propri contanti, non i dati dell'ente (scelta del committente)
+  if (me?.role === 'operator') return <Denied text={t('only_op_hidden')} />;
   const L = (it: string, fr: string) => (lang === 'fr' ? fr : it);
   const staff = can(me, STAFF), writer = me?.role !== 'read_only';
   // una segnalazione d'errore su un movimento la chiude solo chi corregge (responsabile), non chi l'ha inviata
