@@ -527,3 +527,27 @@ Segnalazione del committente dall'uso reale: dal telefono l'emissione dei docume
 - **Campo senza dati (telefono «in linea», rete morta).** `navigator.onLine` resta vero, quindi non scattava il percorso offline: il tocco su «+» riusava la pre-lettura di Next rimasta appesa (il service worker non gestiva le richieste con `Next-Router-Prefetch`) e il modulo non si apriva mai. Ora `public/sw.js` mette un limite a tutte le attese: richieste RSC, pre-letture comprese, 3 s con copia salvata (0,3 s se la rete è appena risultata lenta), 12 s senza copia e poi pagina /offline; file statici non in cache 12 s. I caratteri (woff2) citati nei CSS vengono salvati insieme alle pagine. Misure con server fermo e Supabase muto: home 3,2 s, modulo 4,5 s, «Registra» conferma in 0,1 s, movimento al server 0,5 s dopo il ritorno della rete. `VERSION` della cache invariata, per non svuotare le copie già sui telefoni.
 - **Prove nuove** in `tests/e2e/offline.e2e.mjs`: rete morta con telefono in linea (SIGSTOP al server + Supabase senza risposta) e otto «Salva la bozza» di fila sotto i 3 s.
 - Non verificato sul telefono reale del committente: marca/sistema non noti.
+
+## 01/12 (seconda parte) — verifica su telefono, motore di Safari, allineamenti
+
+Richiesta del committente: usa sia iPhone sia Android, «deve essere tutto perfetto»; in più una schermata dei Progetti con le schede sfalsate.
+
+**Come si è verificato**
+- La batteria funzionale (`tests/e2e/app.e2e.mjs`, 53 prove) fino a oggi girava solo in sviluppo e in finestra da computer. Ora ha due opzioni: `PROD=1` (build compilata con il service worker, come in produzione) e `MOBILE=1` (Pixel 7 con il tocco). `FAILSHOTS=<cartella>` salva una schermata a ogni prova fallita.
+- `tests/e2e/webkit.e2e.mjs`: sette flussi con WebKitGTK (motore di Safari) guidato via WebDriver, a 390 px. Non è un iPhone vero (niente tocco, fotocamera, tastiera, installazione sulla Home).
+- `tests/e2e/layout.e2e.mjs`: due controlli nuovi. (1) Schede affiancate dello stesso tipo: le righe interne devono stare sulle stesse linee. (2) Su telefono, a pagina scorsa, l'intestazione fissa deve contenere il suo titolo.
+
+**Difetti veri trovati e corretti**
+- *iPhone, spesa con foto senza rete*: «Salvataggio non riuscito: null». Il motore di Safari rifiutava i Blob in IndexedDB. La coda ora salva i file come dati binari (`freezeBlob`/`thaw` in `src/lib/outbox.ts`); gli elementi già in coda come Blob restano leggibili.
+- *Telefono, intestazione a pagina scorsa*: in Altro, Guida, Chiusure mensili e nelle pagine senza schede l'intestazione si riduceva a 1 px (margine di −52 px della riga «Come funziona» rimasto attivo) e titolo e freccia finivano sopra il testo. Corretto.
+- *Telefono, campi e tasti dietro la barra in basso*: `scroll-padding-bottom` su telefono; il browser ferma il campo o il tasto sopra la barra.
+- *Chiusure mensili su telefono*: riga per mese con tasto a tutta larghezza; la conferma non è più schiacciata a destra.
+- *Schede dei progetti*: con un titolo su due righe la scheda scendeva rispetto alle vicine. Ora le righe interne sono allineate con `subgrid`.
+- *Riquadri con le cifre*: l'ultima riga di testo parte alla stessa quota in tutta la fila.
+- *Emetti nuovo documento*: un'unica griglia di otto schede (prima un riquadro per categoria, quasi tutti con una scheda sola e due terzi vuoti).
+- *Modulo dei documenti sui portatili (1100–1400 px)*: modulo e anteprima affiancati solo da 1400 px; sotto, «Modulo / Anteprima».
+- *Da verificare su telefono*: «Filtra» a tutta larghezza.
+
+**Perché l'allineamento dei Progetti era sfuggito**: i controlli misuravano altezza delle schede e colonne, non le righe dentro le schede; e i dati dimostrativi non avevano titoli che andassero a capo a quella larghezza.
+
+**Limiti dichiarati**: nessuna prova su un iPhone o un Android fisico. Le sette prove ancora rosse con `MOBILE=1` sono asserzioni scritte per il computer (menu laterale, righe di tabella che sul telefono sono schede), non difetti dell'app; vanno riscritte per il telefono.

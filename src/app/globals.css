@@ -522,7 +522,9 @@ ul.dl.compact li { grid-template-columns: 130px minmax(0, 1fr); }
 .docedit .de-prev-h { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; font-size: 13px; }
 .docedit .de-switch { display: none; }
 .docedit .de-fx { margin: -4px 0 0; min-height: 1.2em; }
-@media (max-width: 1100px) {
+/* 1/12: modulo e anteprima affiancati solo da 1400 px in su. Sui portatili (1100–1400) il modulo restava largo 440 px:
+   etichette su due righe, campi sfalsati e le righe di spesa illeggibili. Sotto i 1400 si usa «Modulo / Anteprima». */
+@media (max-width: 1399px) {
   .docedit { grid-template-columns: minmax(0, 1fr); }
   .docedit .de-switch { display: inline-flex; justify-self: start; }
   .docedit[data-view="form"] .de-prev, .docedit[data-view="prev"] .de-form { display: none; }
@@ -2992,3 +2994,75 @@ table.t tbody tr > th, table.t tbody tr > td { border-bottom-color: var(--line-2
   .scan-acts > .spacer { display: none; }
   .scan-acts > .btn { min-width: 0; padding: 6px 10px; white-space: normal; text-align: center; justify-content: center; line-height: 1.2; }
 }
+
+/* 1/12 — Schede dei progetti: le righe interne (titolo, ciambella e cifre, barre dei mesi, piede) stanno sulle stesse
+   linee in tutte le schede della stessa fila, anche quando un titolo va su due righe (prima la scheda col titolo lungo
+   scendeva di una riga rispetto alle vicine). Su telefono le schede sono una sotto l'altra e non serve. */
+@media (min-width: 761px) {
+  @supports (grid-template-rows: subgrid) {
+    .pring-grid > .pring { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 14px; align-content: start; }
+    .pring-grid > .pring > .pr-h { align-items: start; }
+    .pring-grid > .pring > .pr-h > .cdp { align-self: start; margin-top: 4px; }
+    .pring-grid > .pring > .pr-mid { align-self: center; }
+    .pring-grid > .pring > .pr-spark { align-self: end; }
+  }
+}
+
+/* 1/12 — Riquadri affiancati: l'ultima riga di testo parte alla stessa altezza in tutti i riquadri della fila
+   (prima era spinta in fondo: con una nota su due righe e le vicine su una, le note partivano a quote diverse). */
+.kpis .kpi > .s:last-child, .kpis.dk .kpi > .s:last-child, .an .kpis .kpi > .s:last-child, .kpi .s:last-child { margin-top: 0; flex: 1 0 auto; }
+/* Scelta del tipo di documento: titolo, descrizione ed etichetta sulle stesse linee in tutte le schede della fila */
+.typecards .tc-g { font-size: 12px; font-weight: 600; color: var(--muted); }
+.typegrid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.typegrid > a { grid-column: span 3; }
+/* ultima fila incompleta: le schede si allargano per riempire la riga (7 tipi: 4 + 3) */
+.typegrid > a:nth-last-child(3):nth-child(4n+1), .typegrid > a:nth-last-child(3):nth-child(4n+1) ~ a { grid-column: span 4; }
+.typegrid > a:nth-last-child(2):nth-child(4n+1), .typegrid > a:nth-last-child(2):nth-child(4n+1) ~ a { grid-column: span 6; }
+.typegrid > a:last-child:nth-child(4n+1) { grid-column: 1 / -1; }
+@media (max-width: 1100px) {
+  .typegrid > a, .typegrid > a:nth-last-child(3):nth-child(4n+1), .typegrid > a:nth-last-child(3):nth-child(4n+1) ~ a,
+  .typegrid > a:nth-last-child(2):nth-child(4n+1), .typegrid > a:nth-last-child(2):nth-child(4n+1) ~ a { grid-column: span 6; }
+  .typegrid > a:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 620px) { .typegrid > a, .typegrid > a:nth-child(n) { grid-column: 1 / -1 !important; } }
+@supports (grid-template-rows: subgrid) {
+  .typecards a { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 4px; align-content: start; }
+  .typecards a > * { align-self: start; }
+}
+
+/* 1/12 — Chiusure mensili su telefono: ogni mese è una riga con nome e stato, e sotto il tasto a tutta larghezza;
+   la conferma si apre a tutta larghezza (prima restava schiacciata nella colonna di destra, in parte fuori schermo). */
+@media (max-width: 760px) {
+  .per-t, .per-t tbody { display: block; width: 100%; }
+  .per-t thead { display: none; }
+  .per-t tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--line-2); }
+  .per-t tbody tr:first-child { border-top: 0; }
+  .t.per-t td { display: block; padding: 0; border: 0; }
+  .per-t td.hm { display: none; }
+  .per-t td:last-child { grid-column: 1 / -1; text-align: left; }
+  .per-t td:last-child:empty { display: none; }
+  .per-t .pd-act { display: block; }
+  .per-t .pd-act > summary { width: 100%; justify-content: center; white-space: nowrap; }
+  .per-t .pd-act > summary.ghost { border: 1px solid var(--line-input); background: var(--surface); }
+  .per-t .pd-form { max-width: none; margin: 0; }
+  .per-t .pd-form .btn { width: 100%; }
+}
+
+/* 1/12 — Intestazione su telefono durante lo scorrimento. Nelle pagine senza schede (Altro, Guida, Impostazioni) la riga
+   del tasto «Come funziona» risale di 52 px sopra il titolo; scorrendo il tasto sparisce ma il margine restava, e
+   l'intestazione si riduceva a un pixel: titolo e freccia restavano senza fondo, sopra il testo della pagina. */
+@media (max-width: 640px) {
+  html[data-scrolled] .subrow:not(:has(> .subnav)), html[data-scrolled] .subrow:has(> .subnav[data-sec="set"]) { margin-top: 0; }
+}
+
+/* Da verificare su telefono: «Filtra» a tutta larghezza sotto i due filtri (prima occupava mezza riga, da solo) */
+@media (max-width: 640px) { .vf-filter > .btn { grid-column: 1 / -1; width: 100%; } }
+
+/* 1/12 — Telefono: quando il browser porta in vista un campo o un tasto (passaggio al campo successivo, errore di
+   compilazione, apertura di un riquadro), lo ferma sopra la barra in basso e non dietro. */
+@media (max-width: 760px) { html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); } }
+
+/* 1/12 — Guida, indice delle sezioni: etichette su una riga in tutte le caselle (in francese una andava a capo e
+   icona e numero non stavano più sulla linea delle caselle vicine) */
+.g-idx { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.g-idx a > span { white-space: nowrap; }

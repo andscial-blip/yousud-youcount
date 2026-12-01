@@ -55,7 +55,7 @@ export default async function Periods({ searchParams }: { searchParams: Promise<
         const nClosed = ms.filter(({ y, m }) => st(y, m).closed).length;
         return (
           <Panel key={year} title={`${year} · ${t('closed_n').replace('{n}', String(nClosed)).replace('{m}', String(ms.length))}`}>
-            <table className="t">
+            <table className="t per-t">
               <thead><tr><th>{t('period')}</th><th>{t('status')}</th><th className="hm">{t('closed_at')}</th><th /></tr></thead>
               <tbody>
                 {ms.map(({ y, m }) => {

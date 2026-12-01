@@ -225,6 +225,24 @@ function audit() {
     const q = rg.getBoundingClientRect();
     if (q.width > 0 && (q.right > r.right + 3 || q.left < r.left - 3) && td.innerText.trim() && !td.querySelector('.sr-only')) bad.push(`contenuto fuori dalla cella di ${Math.round(Math.max(q.right - r.right, r.left - q.left))}px: ${name(td)}`);
   }
+  // 1/12: schede affiancate dello stesso tipo. Le righe interne (titolo, grafico, cifre, piede) devono stare sulle stesse
+  // linee in tutte le schede della fila: una scheda col titolo su due righe non deve far scendere il resto rispetto alle vicine.
+  for (const box of document.querySelectorAll('main *')) {
+    const kids = [...box.children].filter((k) => k.offsetParent && k.getBoundingClientRect().width > 120 && k.children.length >= 2);
+    if (kids.length < 2 || !/grid|flex/.test(getComputedStyle(box).display)) continue;
+    const sig = (k) => k.tagName + '.' + (typeof k.className === 'string' ? k.className.split(/\s+/)[0] : '') + ':' + [...k.children].map((c) => c.tagName + '.' + (typeof c.className === 'string' ? c.className.split(/\s+/)[0] : '')).join(',');
+    const rows = new Map();
+    for (const k of kids) { const t = Math.round(k.getBoundingClientRect().top); const key = t + '|' + sig(k); if (!rows.has(key)) rows.set(key, []); rows.get(key).push(k); }
+    for (const group of rows.values()) {
+      if (group.length < 2) continue;
+      const n = group[0].children.length;
+      for (let i = 0; i < n; i++) {
+        const tops = group.map((g) => g.children[i]).filter((c) => c.offsetParent).map((c) => Math.round(c.getBoundingClientRect().top));
+        const d = Math.max(...tops) - Math.min(...tops);
+        if (tops.length > 1 && d > 3) { bad.push(`schede affiancate non allineate di ${d}px (riga interna ${i + 1}): ${name(group[0]).slice(0, 60)} e vicine`); break; }
+      }
+    }
+  }
   if (document.documentElement.scrollWidth > vw + 1) bad.push(`la pagina scorre in orizzontale di ${document.documentElement.scrollWidth - vw}px`);
   return { bad: [...new Set(bad)], scrollers };
 }
@@ -316,7 +334,17 @@ try {
           const loadErr = [];
           const mainTxt = await p.locator('main').innerText().catch(() => '');
           if (/Dati non disponibili|Données indisponibles|schema cache|Could not find the function/i.test(mainTxt) || /[?&]err=/.test(p.url())) loadErr.push(`errore di caricamento: ${p.url().replace(base, '')}`);
-          const bad = [...bad0, ...new Set(cerr), ...loadErr];
+          // 1/12: su telefono, a pagina scorsa, l'intestazione fissa deve contenere il suo titolo (in alcune pagine si riduceva
+          // a un pixel e titolo e freccia restavano senza fondo sopra il testo)
+          const stuck = [];
+          if (w <= 640) {
+            await p.evaluate(() => scrollTo(0, 500)); await p.waitForTimeout(350);
+            const over = await p.evaluate(() => { const h = document.querySelector('header.phead'); if (!h || !document.documentElement.hasAttribute('data-scrolled')) return 0; const hb = h.getBoundingClientRect(); let m = hb.bottom;
+              for (const el of h.querySelectorAll('*')) { const s = getComputedStyle(el); if (s.display === 'none' || s.visibility === 'hidden') continue; const r = el.getBoundingClientRect(); if (r.width && r.height) m = Math.max(m, r.bottom); } return Math.round(m - hb.bottom); });
+            if (over > 2) stuck.push(`intestazione fissa: il contenuto esce dal fondo di ${over}px a pagina scorsa`);
+            await p.evaluate(() => scrollTo(0, 0));
+          }
+          const bad = [...bad0, ...new Set(cerr), ...loadErr, ...stuck];
           if (process.env.SHOT_PATHS === '*' || (process.env.SHOT_PATHS ?? '').split(',').includes(path)) await p.screenshot({ path: `${SHOTS}/view_${process.env.DARK ? 'dark_' : ''}${lang}_${w}_${path.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'home'}.png`, fullPage: true });
           if (scrollers.length && w <= 412) scrolling.set(path, [...(scrolling.get(path) ?? []), `${lang} ${w}: ${scrollers.join('; ')}`]);
           if (bad.length) {

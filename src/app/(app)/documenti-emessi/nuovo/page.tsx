@@ -67,17 +67,16 @@ function TypePicker({ lang, mov, prj, op = false }: { lang: 'it' | 'fr'; mov?: s
       <ol className="steps" aria-label={L('Passaggi', 'Étapes')}>
         <li className="on">{L('Tipo', 'Type')}</li><li>{L('Dati e anteprima', 'Données et aperçu')}</li><li>{L('Bozza salvata', 'Brouillon enregistré')}</li><li>{L('Emissione e PDF', 'Émission et PDF')}</li>
       </ol>
-      {DOC_GROUPS.filter((g) => g.types.some((t) => t !== 'AUT')).map((g) => (
-        <Panel key={g.k} title={L(g.it, g.fr)} pad>
-          <div className="typecards">
-            {g.types.filter((t) => t !== 'AUT').map((k) => {
-              const T = DOC_TYPES[k as keyof typeof DOC_TYPES];
-              return <Link key={k} href={`/documenti-emessi/nuovo?tipo=${k}${m}`}><b>{L(T.it, T.fr)}</b><small>{L(...T.what)}</small>
-                {op && k !== 'QUI' && <span className="chip tc-resp">{L('prepari la bozza, la emette un responsabile', 'vous préparez le brouillon, un responsable l’émet')}</span>}</Link>;   /* W5 (giro 19) */
-            })}
-          </div>
-        </Panel>
-      ))}
+      {/* 1/12: un'unica griglia con tutte le schede (prima un riquadro per categoria, quasi tutti con una sola scheda e due terzi vuoti) */}
+      <Panel pad>
+        <div className="typecards typegrid">
+          {DOC_GROUPS.flatMap((g) => g.types.filter((t) => t !== 'AUT').map((k) => {
+            const T = DOC_TYPES[k as keyof typeof DOC_TYPES];
+            return <Link key={k} href={`/documenti-emessi/nuovo?tipo=${k}${m}`}><span className="tc-g">{L(g.it, g.fr)}</span><b>{L(T.it, T.fr)}</b><small>{L(...T.what)}</small>
+              {op && k !== 'QUI' && <span className="chip tc-resp">{L('prepari la bozza, la emette un responsabile', 'vous préparez le brouillon, un responsable l’émet')}</span>}</Link>;   /* W5 (giro 19) */
+          }))}
+        </div>
+      </Panel>
       <p className="hint">{L('L\'autocertificazione di spesa si genera dal dettaglio di una spesa senza giustificativo, perché riprende i dati del movimento.',
         'L\'attestation de dépense se génère depuis le détail d\'une dépense sans justificatif, car elle reprend les données du mouvement.')}</p>
     </div>

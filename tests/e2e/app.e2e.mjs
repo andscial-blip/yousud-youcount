@@ -3,7 +3,7 @@
 // operatore e come utente in sola lettura e controlla cosa vede ciascuno.
 // Uso: npm run db:reset && node tests/e2e/app.e2e.mjs
 import fs from 'node:fs';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -12,7 +12,7 @@ import ExcelJS from 'exceljs';
 import { startStack, TEST_PASSWORD } from './local-stack.mjs';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PLAYWRIGHT_PATH ?? '/opt/node-tools/node_modules/playwright');
+const { chromium, devices } = require(process.env.PLAYWRIGHT_PATH ?? '/opt/node-tools/node_modules/playwright');
 const DB = process.env.DATABASE_URL ?? 'postgres://tester:tester@localhost:5432/mizana_test';
 const APP_PORT = 3312;
 const SHOTS = process.env.SHOTS_DIR ?? '/tmp/youcount-e2e';
@@ -62,10 +62,15 @@ async function seed() {
   return U;
 }
 
+// PROD=1: versione compilata (next build + next start, con il service worker), come in produzione.
+// MOBILE=1: tutte le prove in formato telefono con il tocco (Pixel 7), invece della finestra da computer.
+let built = false;
 function startNext(stack) {
-  const p = spawn('npx', ['next', 'dev', '-p', String(APP_PORT)], {
-    env: { ...process.env, NEXT_PUBLIC_SUPABASE_URL: stack.url, NEXT_PUBLIC_SUPABASE_ANON_KEY: stack.anonKey, AI_MOCK: '1' },
-    stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+  const env = { ...process.env, NEXT_PUBLIC_SUPABASE_URL: stack.url, NEXT_PUBLIC_SUPABASE_ANON_KEY: stack.anonKey, AI_MOCK: '1',
+    ...(process.env.PROD ? { NEXT_DIST_DIR: '.next-prod' } : {}) };
+  if (process.env.PROD && !built) { execFileSync('npx', ['next', 'build'], { env, stdio: ['ignore', 'ignore', 'inherit'] }); built = true; }
+  const p = spawn('npx', process.env.PROD ? ['next', 'start', '-p', String(APP_PORT)] : ['next', 'dev', '-p', String(APP_PORT)], {
+    env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   let log = '';
   p.stdout.on('data', (d) => (log += d));
   p.stderr.on('data', (d) => (log += d));
@@ -86,7 +91,8 @@ const ONLY = (process.env.ONLY ?? '').split('|').filter(Boolean);
 async function check(name, fn) {
   if (ONLY.length && !ONLY.some((o) => name.includes(o))) return;
   await keepAlive();
-  try { await fn(); results.push(['ok', name]); } catch (e) { results.push(['FAIL', name, (e.message.replace(/\s+/g, ' ').slice(0, 500) + ' @ ' + String(e.stack ?? '').split('\n').filter((l) => l.includes('app.e2e.mjs')).slice(0, 2).join(' | '))]); }
+  try { await fn(); results.push(['ok', name]); } catch (e) { if (process.env.FAILSHOTS) { let i = 0; for (const c of browser.contexts()) for (const pg of c.pages()) { const f = `${process.env.FAILSHOTS}/${results.length}-${i++}.png`; await pg.screenshot({ path: f }).catch(() => {}); console.log('  schermata', f, pg.url().replace(base, ''), '·', name.slice(0, 50)); } }
+    results.push(['FAIL', name, (e.message.replace(/\s+/g, ' ').slice(0, 500) + ' @ ' + String(e.stack ?? '').split('\n').filter((l) => l.includes('app.e2e.mjs')).slice(0, 2).join(' | '))]); }
 }
 
 const U = await seed();
@@ -105,7 +111,13 @@ async function keepAlive() {
 }
 const browser = await chromium.launch();
 const _newContext = browser.newContext.bind(browser);
-browser.newContext = async (o) => { const c = await _newContext(o); if (!o?.splash) await c.addInitScript(() => { try { sessionStorage.setItem('yc-splash', '1'); } catch {} }); return c; };
+const PHONE = process.env.MOBILE ? devices['Pixel 7'] : null;
+// Sulla versione compilata la pagina arriva a pezzi: per circa un quarto di secondo dopo il caricamento c'è lo scheletro
+// d'attesa. Le prove leggono la pagina solo quando lo scheletro è sparito (non cambia ciò che si controlla).
+const settle = (p) => p.waitForFunction(() => !document.querySelector('main .sk'), null, { timeout: 20000 }).catch(() => {});
+const patchPage = (p) => { for (const m of ['goto', 'reload', 'waitForURL']) { const f = p[m].bind(p); p[m] = async (...a) => { const r = await f(...a); await settle(p); return r; }; } };
+browser.newContext = async (o) => { const c = await _newContext(PHONE ? { ...o, ...PHONE, splash: undefined } : o);
+  if (process.env.PROD) { c.on('page', patchPage); } if (!o?.splash) await c.addInitScript(() => { try { sessionStorage.setItem('yc-splash', '1'); } catch {} }); return c; };
 try {
   await waitFor(`${base}/login`);
   const login = async (email, vp = { width: 1280, height: 860 }) => {

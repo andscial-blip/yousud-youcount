@@ -421,7 +421,7 @@ function Form({ refData: R, t, initial, prefill: P, onQueued }: Props & { onQueu
       onQueued();
     };
     if (!initial && (!navigator.onLine || docs.some((d) => d.state === 'local' || d.state === 'uploading'))) {
-      try { await queue(); } catch (e) { setError(errorText(String((e as Error)?.message ?? e))); setBusy(false); }
+      try { await queue(); } catch (e) { const m = (e as Error)?.message; setError(m ? errorText(String(m)) : t.lang_code === 'fr' ? 'Ce téléphone n’a pas pu garder le mouvement en mémoire (navigation privée ou mémoire pleine). Réessayez avec le réseau.' : 'Questo telefono non è riuscito a tenere il movimento in memoria (navigazione privata o memoria piena). Riprova con la rete.'); setBusy(false); }
       return;
     }
     // rete lenta (16/11): se il server non risponde entro 6 secondi, il movimento nuovo va nella coda e chi registra

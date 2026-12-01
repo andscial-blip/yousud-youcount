@@ -2,7 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Coda dei movimenti salvati senza rete. Vive nel telefono (IndexedDB) finché il server non li ha
-// ricevuti: i file restano come Blob, l'invio è idempotente (client_uuid del movimento e di ogni
+// ricevuti: i file restano sul telefono come dati binari, l'invio è idempotente (client_uuid del movimento e di ogni
 // documento), quindi un invio interrotto e ripetuto non crea doppioni.
 
 export type OutFile = {
@@ -52,9 +52,20 @@ const changed = () => window.dispatchEvent(new Event(OUTBOX_EVENT));
 export async function listOutbox(): Promise<OutItem[]> {
   if (typeof indexedDB === 'undefined') return [];
   const all = await tx<OutItem[]>('readonly', (s) => s.getAll() as IDBRequest<OutItem[]>);
-  return all.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  return all.map((it) => ({ ...it, files: (it.files ?? []).map(thaw) })).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
-export async function putOutbox(item: OutItem) { await tx('readwrite', (s) => s.put(item)); changed(); }
+// I file si salvano come dati binari (ArrayBuffer) con il loro tipo, non come Blob (1/12): il motore di Safari su iPhone
+// può rifiutare i Blob in IndexedDB («Salvataggio non riuscito: null»), e senza rete la spesa con la foto non si registrava.
+type Frozen = { buf: ArrayBuffer; type: string };
+const isFrozen = (v: unknown): v is Frozen => Boolean(v) && typeof v === 'object' && (v as Frozen).buf instanceof ArrayBuffer;
+const freezeBlob = async (b?: Blob | null): Promise<Frozen | null> => (b ? (isFrozen(b) ? b : { buf: await b.arrayBuffer(), type: b.type }) : null);
+const thawBlob = (v: unknown): Blob | null => (isFrozen(v) ? new Blob([v.buf], { type: v.type }) : (v as Blob | null) ?? null);
+const thaw = (f: OutFile): OutFile => ({ ...f, original: thawBlob(f.original) as Blob, enhanced: thawBlob(f.enhanced), pdf: thawBlob(f.pdf) });
+export async function putOutbox(item: OutItem) {
+  const files = await Promise.all((item.files ?? []).map(async (f) => ({ ...f, original: await freezeBlob(f.original), enhanced: await freezeBlob(f.enhanced), pdf: await freezeBlob(f.pdf) })));
+  await tx('readwrite', (s) => s.put({ ...item, files }));
+  changed();
+}
 export async function deleteOutbox(id: string) { await tx('readwrite', (s) => s.delete(id)); changed(); }
 
 // identificativo stabile del dispositivo, per il registro di sincronizzazione del server
