@@ -3070,3 +3070,6 @@ table.t tbody tr > th, table.t tbody tr > td { border-bottom-color: var(--line-2
 /* 1/12 — Operatore, «Da rimborsare» su telefono: la descrizione lunga va a capo (prima usciva dal riquadro e finiva sotto l'importo) */
 .rb-recent.rb-mine .rb-t a { white-space: normal; overflow-wrap: anywhere; }
 .rb-recent.rb-mine > li { align-items: start; }
+/* 2/12 – Tassi di cambio: i quattro valori hanno corpi diversi (numero lungo, variazione, trattino); stessa altezza di riga,
+   così la terza riga dei riquadri affiancati parte alla stessa quota anche quando i tassi mancano */
+.kpis.fxk .kpi .v { min-height: 32px; display: flex; align-items: center; }

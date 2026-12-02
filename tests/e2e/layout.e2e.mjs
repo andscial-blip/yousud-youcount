@@ -247,7 +247,26 @@ function audit() {
   return { bad: [...new Set(bad)], scrollers };
 }
 
-const S = await seed();
+// YEAR_START=2027: stato di inizio anno come in produzione dopo l'azzeramento (2/12) — nessun movimento, nessun documento,
+// preventivo dell'anno in bozza con le righe vere. Ogni pagina è misurata sia sull'anno in corso sia su quello nuovo.
+async function seedYearStart(Y) {
+  const sa = (await pool.query(`insert into auth.users(email, raw_app_meta_data, raw_user_meta_data) values ($1, $2, $3) returning id`,
+    ['andrea@test.local', { role: 'super_admin' }, { full_name: 'Andrea Scialabba' }])).rows[0].id;
+  await pool.query('update profiles set all_projects = true where id = $1', [sa]);
+  const org = (await pool.query('select org_id from profiles where id = $1', [sa])).rows[0].org_id;
+  const ids = (await pool.query('select array_agg(id) a from movements where org_id = $1', [org])).rows[0].a;
+  if (ids) await pool.query('select app.purge_movements($1, $2)', [org, ids]);
+  await pool.query(`update accounts set opening_balance = 0, opening_date = null where org_id = $1`, [org]);
+  const b = (await pool.query(`insert into budgets(org_id, year, version, status, title, created_by) values ($1, $2, 1, 'draft', $3, $4) returning id`, [org, Y, `Preventivo ${Y}`, sa])).rows[0].id;
+  const values = readFileSync(new URL('./fixtures/budget-2027-values.sql', import.meta.url), 'utf8').trim().replace(/,\s*$/, '');
+  const n = (await pool.query(`with v(line_no, prj, cat, description, qty, unit, unit_cost, currency, fx_rate, amount, amount_eur, xl) as (values ${values}), ins as (
+    insert into budget_items (budget_id, org_id, project_id, category_id, description, qty, unit, unit_cost, currency, fx_rate, sort, line_no, updated_by)
+    select $1, $2, p.id, c.id, v.description, v.qty, v.unit, v.unit_cost, v.currency, v.fx_rate, v.line_no - 1, v.line_no, $3
+    from v join projects p on p.name = v.prj and p.org_id = $2 join categories c on c.code = v.cat and c.org_id = $2 and c.active returning 1) select count(*)::int n from ins`, [b, org, sa])).rows[0].n;
+  console.log(`inizio anno ${Y}: preventivo in bozza con ${n} righe, movimenti ${(await pool.query('select count(*)::int n from movements')).rows[0].n}`);
+  return { sa, yearStart: Y };
+}
+const S = process.env.YEAR_START ? await seedYearStart(Number(process.env.YEAR_START)) : await seed();
 const stack = await startStack();
 const next = startNext(stack);
 const base = `http://localhost:${APP_PORT}`;
@@ -263,6 +282,10 @@ try {
     '/admin/utenti', '/admin/conti', '/admin/progetti', '/admin/piano-conti', '/admin/periodi', '/cambi', '/admin/impostazioni', '/admin/dati', '/admin/registro', '/chiedi',
     '/preventivo', '/preventivo?grafico=progetti', '/preventivo?grafico=flussi', '/preventivo?nuova=1', '/preventivo/riepilogo', '/preventivo/riepilogo?schema=1', '/analisi?vista=budget', '/nuovo?tipo=expense&data=2026-11-03&importo=1234&desc=Riga%20estratto', '/scadenze', '/scadenze?vista=calendario', '/documenti-emessi', `/documenti-emessi/${S.doc0}`,
     '/documenti-emessi/nuovo?tipo=NRS', '/documenti-emessi/nuovo', '/documenti-emessi/nuovo?tipo=DIC', '/documenti-emessi/nuovo?tipo=BDC', '/analisi?vista=andamento', '/analisi?vista=uscite', '/analisi?vista=entrate', '/analisi?vista=progetti', '/report?tipo=mensile', '/report?tipo=categorie', '/report?tipo=fornitori', '/report?tipo=nodoc', '/report?tipo=cassa'];
+  if (S.yearStart) {
+    const keep = PAGES.filter((x) => !/undefined|null/.test(x) && x !== '/nuovo#doc');
+    PAGES.splice(0, PAGES.length, ...keep, ...keep.filter((x) => !['/login', '/offline'].includes(x)).map((x) => `${x}${x.includes('?') ? '&' : '?'}anno=${S.yearStart}`));
+  }
   // ROLE=operator: le stesse misure con il profilo dell'operatore (1/12: prima si misurava solo il super amministratore).
   // Una parte dei movimenti dimostrativi passa a suo nome, così le sue pagine hanno contenuto vero.
   let WHO = { email: 'andrea@test.local', id: S.sa };
@@ -275,8 +298,14 @@ try {
       await c.query(`update movements set created_by = $1 where id = $2 or id in (select id from movements where kind = 'expense' and currency = 'MGA' order by op_date desc limit 40)`, [op, S.movId]);
       await c.query('commit'); } catch (e) { await c.query('rollback'); console.log('movimenti dell\'operatore non assegnati:', e.message); } finally { c.release(); }
     WHO = { email: 'operatore@test.local', id: op };
-    PAGES.splice(0, PAGES.length, '/', '/movimenti', `/movimenti/${S.movId}`, '/movimenti?stato=draft', '/nuovo', '/rimborsi', '/anticipi', '/anticipi?nuova=1', '/documenti-emessi', '/documenti-emessi/nuovo',
+    if (!S.yearStart) PAGES.splice(0, PAGES.length, '/', '/movimenti', `/movimenti/${S.movId}`, '/movimenti?stato=draft', '/nuovo', '/rimborsi', '/anticipi', '/anticipi?nuova=1', '/documenti-emessi', '/documenti-emessi/nuovo',
       '/documenti-emessi/nuovo?tipo=QUI', '/documenti', '/guida', '/altro', '/account', '/account/password', '/sincronizzazione', '/conti');
+  }
+  if (['responsabile', 'read_only', 'admin'].includes(process.env.ROLE)) {
+    const u = (await pool.query(`insert into auth.users(email, raw_app_meta_data, raw_user_meta_data) values ($1, $2, $3) returning id`,
+      [`${process.env.ROLE}@test.local`, { role: process.env.ROLE }, { full_name: 'Chanfy Rakotomalala' }])).rows[0].id;
+    await pool.query('update profiles set all_projects = true where id = $1', [u]);
+    WHO = { email: `${process.env.ROLE}@test.local`, id: u };
   }
   // ONLY_PATHS=/a,/b: controlla solo quelle pagine (anche con ?parametri; /a/* = tutte le pagine sotto /a/) — prova rapida
   const ONLY = (process.env.ONLY_PATHS ?? '').split(',').filter(Boolean);

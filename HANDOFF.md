@@ -565,3 +565,19 @@ Decisione del committente: l'operatore vede solo i propri contanti e non vede le
 - **Conseguenze note**: l'avviso «possibile doppione» per l'operatore guarda solo i suoi movimenti (i doppioni tra persone diverse li vede chi verifica); le segnalazioni d'errore dell'operatore restano tra le cose da fare, non più in Scadenze.
 - **Prove**: asserzioni a livello di database nella prova del menu operatore; `ROLE=operator` in `layout.e2e.mjs` (prima l'impaginazione si misurava solo con il super amministratore: così era sfuggita la descrizione che usciva dal riquadro in «Da rimborsare»).
 - **Inviti**: `inviteUserByEmail` richiede `SUPABASE_SERVICE_ROLE_KEY` su Vercel e un servizio di posta su Supabase; in produzione non è mai stato usato (un solo profilo). Da provare con un indirizzo del committente prima di invitare la squadra.
+
+## 02/12 — App pronta per il 2027: preventivo caricato, contabilità azzerata
+
+Richiesta di Andrea: «azzeriamo tutte le spese inserite e aggiungiamo il preventivo» dal foglio «05. Estimated Budget»; alla domanda sul perimetro ha risposto «devi cancellare tutto», i saldi di apertura li inserisce lui quando i numeri reali sono certi.
+
+**Produzione (Supabase `uxzeonwmakanumlojfax`), fatto il 2/12:**
+- Backup completo prima di cancellare: schema `backup_20261202` (copia di tutte le tabelle `public`, di `app.ref_counters`/`app.doc_counters` con prefisso `app_`, e dell'elenco dei file in `storage_objects`). Non esposto all'API, permessi revocati ad `anon`/`authenticated`. Resta anche `backup_20261124`.
+- Cancellati: 191 movimenti (2019–2026), 13 collegamenti ai giustificativi, 16 traduzioni, 18 documenti, 3 documenti emessi (2 bozze, 1 annullato di prova), 2 richieste di anticipo, contatori dei riferimenti e dei numeri dei documenti. Saldi di apertura di Banca Italia (10.197,09 €) e Cassa Italia (5.520 €) portati a zero.
+- NON toccati: conti (anche i due conti anticipi), progetti, piano dei conti, controparti (78), tassi di cambio (10), utenti (4), impostazioni, registro delle modifiche, preventivo 2026 «superato» con le sue variazioni. I 39 file nello storage `documents` restano (sono la copia dei giustificativi cancellati; nessuna riga li collega più).
+- Preventivo 2027 v1 in bozza (`f4b87f14-…`): 248 righe, uscite 218.867,20 €, entrate 219.043,60 € (uguali all'Excel). 121 righe in MGA al cambio 5000. Mappa dei codici vecchi → piano dei conti nel file di lavoro; i valori sono quelli dell'Excel (le richieste del rinnovo 2027 di Andrea non sono applicate; rette/mensa/iscrizioni in E509 in attesa della commercialista).
+- Come è stato fatto: `app.bypass` + `app.reset` nella transazione (come `reset_accounting`), `documents_guard` disattivato solo per la cancellazione dei documenti e riattivato (verificato `tgenabled = O`). Le righe del preventivo vanno inserite in un'istruzione separata dalla riga del preventivo (il controllo `budget_items_guard` deve vederlo in bozza); `amount`/`amount_eur` sono colonne calcolate.
+
+**Prova di inizio anno** (`YEAR_START=2027` in `tests/e2e/layout.e2e.mjs`): database locale nello stesso stato (nessun movimento, saldi a zero, preventivo in bozza con le 248 righe vere da `tests/e2e/fixtures/budget-2027-values.sql`); ogni pagina misurata sull'anno in corso e con `?anno=2027`. Aggiunti `ROLE=responsabile|read_only|admin`.
+- Trovato e corretto: in «Tassi di cambio», senza tassi, la terza riga dei riquadri affiancati era sfalsata di 5–6 px su telefono (`.kpis.fxk`).
+
+**Da fare a chiusura 2026:** saldi di apertura reali (li inserisce Andrea), approvare il preventivo 2027 dopo le sue modifiche, aggiornare «Riserve anno precedente».

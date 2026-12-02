@@ -76,7 +76,7 @@ export default async function Rates({ searchParams }: { searchParams: Promise<{ 
       <ErrorNote prefix={t('error_load')} error={error} />
 
       {/* riquadri nel disegno di Cairn: niente fili colorati, il colore sta nel mini grafico (scala allargata: il cambio varia di pochi punti) */}
-      <div className="kpis dk">
+      <div className="kpis dk fxk">
         <div className="kpi"><div className="l">{L('Tasso corrente', 'Taux courant')}</div>
           <div className="v num long">{current ? mga(Number(current.rate)) : '–'}</div>
           {last12.length > 1 && <><Viz.Cols vals={spark(last12.map((r) => Number(r.rate)))} colors={last12.map((r) => (r === current ? 'var(--navy)' : 'var(--c-soft)'))} tip={last12.map((r) => `${M[r.month - 1]} ${r.year}${lang === 'fr' ? '\u00a0' : ''}: ${mga(Number(r.rate))}`).join('\n')} />
