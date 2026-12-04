@@ -3073,3 +3073,100 @@ table.t tbody tr > th, table.t tbody tr > td { border-bottom-color: var(--line-2
 /* 2/12 – Tassi di cambio: i quattro valori hanno corpi diversi (numero lungo, variazione, trattino); stessa altezza di riga,
    così la terza riga dei riquadri affiancati parte alla stessa quota anche quando i tassi mancano */
 .kpis.fxk .kpi .v { min-height: 32px; display: flex; align-items: center; }
+
+/* 4/12 – Prima nota: filtri in linea, riepilogo per conto, un pannello per conto con saldo iniziale, movimenti,
+   totali e saldo finale; sul telefono una scheda per movimento con il saldo dopo il movimento */
+.pn-fbar .pn-f { margin: 0; min-width: 0; }
+.pn-fbar .pn-f .input { min-width: 180px; }
+@media (max-width: 640px) { .pn-fbar { flex-wrap: wrap; } .pn-fbar .pn-f { flex: 1 1 100%; } .pn-fbar .pn-f .input { width: 100%; min-width: 0; } }
+.pn .pn-in { color: var(--green); }
+.pn-h { gap: 10px; align-items: center; }
+.pn-name { margin: 0; font-size: 16px; font-weight: 600; color: var(--navy); line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
+.pn-name small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }
+.pn-end { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
+.pn-end small { font-size: 12px; color: var(--muted); }
+.pn-end b { font-size: 17px; color: var(--navy); }
+.pn-end b.neg { color: var(--red); }
+.pn-t .pn-n { width: 34px; text-align: center; }
+.pn-t td.pn-in { background: color-mix(in srgb, var(--green-soft) 8%, transparent); }
+.pn-t td.pn-out { background: color-mix(in srgb, var(--amber-soft) 9%, transparent); }
+.pn-t td.pn-bal { font-weight: 600; }
+.pn-t td.pn-bal.neg { color: var(--red); }
+.pn-t .pn-code { font-weight: 600; margin-right: 2px; }
+.pn-t tr.pn-open td { background: var(--band); color: var(--navy); }
+.pn-t tfoot tr.pn-tot td { background: var(--band); color: var(--navy); font-weight: 600; border-top: 2px solid var(--navy); }
+.pn-t tfoot tr.pn-close td { background: var(--slate); color: #fff; font-weight: 600; }
+.pn-t .pn-eur { font-weight: 500; opacity: .85; white-space: nowrap; }
+.pn-sum .pn-sl { display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+.pn-sum .pn-sl b { color: var(--navy); }
+.pn-sum .pn-sl:hover b { text-decoration: underline; }
+.pn-note { margin: 0; }
+.pn-cards li.pn-c-open, .pn-cards li.pn-c-tot, .pn-cards li.pn-c-close, .pn-cards li.pn-c-none {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 14px; font-size: 14px; }
+.pn-cards li.pn-c-open { background: var(--band); color: var(--navy); font-weight: 600; }
+.pn-cards li.pn-c-tot { color: var(--muted); }
+.pn-cards li.pn-c-tot b { color: var(--fg); font-weight: 600; }
+.pn-cards li.pn-c-tot b.pn-in { color: var(--green); }
+.pn-cards li.pn-c-close { background: var(--slate); color: #fff; font-weight: 600; }
+.pn-cards li b.num { white-space: nowrap; }
+.pn-cards .pn-c-n { min-width: 22px; text-align: center; color: var(--faint); font-size: 13px; padding-top: 2px; }
+.pn-cards .mc-a b.pn-in { color: var(--green); }
+/* larghezze fisse: le colonne di tutti i conti cadono alla stessa altezza, un pannello sotto l'altro */
+.pn-t { table-layout: fixed; width: 100%; }
+.pn-t th:nth-child(1) { width: 3%; } .pn-t th:nth-child(2) { width: 13%; } .pn-t th:nth-child(3) { width: 20%; }
+.pn-t th:nth-child(4) { width: 14%; } .pn-t th:nth-child(5) { width: 4%; } .pn-t th:nth-child(6), .pn-t th:nth-child(7) { width: 11%; }
+.pn-t th:nth-child(8) { width: 11%; } .pn-t th:nth-child(9) { width: 13%; }
+.pn-t td { overflow-wrap: normal; }
+.pn-t td.pn-doc { text-align: center; }
+.pn-t thead th { white-space: normal; overflow-wrap: normal; font-size: 12.5px; line-height: 1.3; vertical-align: bottom; }
+.pn-t thead th .pn-cur { display: block; }
+.pn-t td.num, .pn-t th.r { overflow-wrap: normal; }
+.pn-t th:first-child, .pn-t td:first-child { padding-left: 4px; padding-right: 4px; text-align: center; }
+.pn-t .pn-cur { font-weight: 500; opacity: .75; }
+.pn-t td.mv-d .rowlink { font-weight: 500; }
+.panel-h .pn-name small { display: block; margin: 1px 0 0; }
+.pn-sum .pn-sl > span { min-width: 0; }
+@media (max-width: 640px) {
+  .pn-h { flex-wrap: wrap; row-gap: 6px; }
+  .pn-h .spacer { display: none; }
+  .pn-h .pn-name { flex: 1 1 0; }
+  .pn-end { flex: 1 1 100%; flex-direction: row; justify-content: space-between; align-items: baseline; padding-left: 36px; }
+}
+
+/* prima nota: tabella dai 1200 px in su (con il menu laterale sotto è troppo stretta per 9 colonne), schede sotto */
+.pn-cards { display: none; list-style: none; margin: 0; padding: 0; }
+@media (max-width: 1199px) {
+  .pn-tw { display: none; }
+  .pn-cards { display: block; }
+  .pn-cards li { border-bottom: 1px solid var(--line-2); }
+  .pn-cards li:last-child { border-bottom: 0; }
+  .pn-cards a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 12px 14px; color: inherit; text-decoration: none; }
+  .pn-cards .mc-m { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .pn-cards .mc-t { font-weight: 600; font-size: 14px; line-height: 1.3; }
+  .pn-cards .mc-s { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; column-gap: 4px; }
+  .pn-cards .mc-s > span { white-space: nowrap; }
+  .pn-cards .mc-s > span:not(:last-child)::after { content: ' ·'; white-space: pre; }
+  .pn-cards .mc-c { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .pn-cards .mc-c .chip.tiny { margin-left: 0; }
+  .pn-cards .mc-a { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
+  .pn-cards .mc-a b { font-size: 14px; font-weight: 600; }
+  .pn-cards .mc-a small { color: var(--muted); font-size: 12px; }
+}
+.panel-h h2.pn-name { display: block; }
+.pn-cards .mc-t { overflow-wrap: anywhere; }
+@media (max-width: 1199px) { .pn-cards .mc-s > span:last-child { white-space: normal; } }
+/* telefoni stretti: l'importo va sotto la descrizione, così le parole lunghe non si spezzano */
+@media (max-width: 400px) {
+  .pn-cards a { grid-template-columns: auto minmax(0, 1fr); }
+  .pn-cards .mc-a { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; white-space: normal; }
+  .pn-cards .mc-a > * { white-space: nowrap; }
+}
+/* 4/12 – «Come è stata pagata» a mezza riga (PC 1100–1400 px): le tre scelte non stanno su una riga; prima le parole si
+   sovrapponevano (nowrap con colonne strette), ora vanno a capo dentro il proprio pulsante */
+@media (min-width: 761px) { .seg.stackable button { white-space: normal; overflow-wrap: normal; padding: 4px 8px; } }
+/* 4/12 – modulo del movimento su PC con colonne strette (1100–1359 px, accanto al giustificativo): un'etichetta che va
+   su due righe («Fornitore, donatore o beneficiario») spostava in basso il suo campo rispetto a quello accanto.
+   Tutte le etichette hanno l'altezza di due righe e stanno in basso, così i campi affiancati partono alla stessa altezza. */
+@media (min-width: 1100px) and (max-width: 1359px) {
+  .fgrid > .field > label:first-child, .fgrid > .field > .flabel:first-child { display: flex; align-items: flex-end; min-height: 2.7em; line-height: 1.35; }
+}

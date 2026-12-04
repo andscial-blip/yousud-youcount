@@ -281,7 +281,8 @@ try {
     '/controparti', '/rimborsi', '/anticipi', `/movimenti/${S.advMov}`, '/riconciliazione', `/riconciliazione?conto=${S.bi}`, '/altro', '/guida', '/account', '/account/password', '/sincronizzazione',
     '/admin/utenti', '/admin/conti', '/admin/progetti', '/admin/piano-conti', '/admin/periodi', '/cambi', '/admin/impostazioni', '/admin/dati', '/admin/registro', '/chiedi',
     '/preventivo', '/preventivo?grafico=progetti', '/preventivo?grafico=flussi', '/preventivo?nuova=1', '/preventivo/riepilogo', '/preventivo/riepilogo?schema=1', '/analisi?vista=budget', '/nuovo?tipo=expense&data=2026-11-03&importo=1234&desc=Riga%20estratto', '/scadenze', '/scadenze?vista=calendario', '/documenti-emessi', `/documenti-emessi/${S.doc0}`,
-    '/documenti-emessi/nuovo?tipo=NRS', '/documenti-emessi/nuovo', '/documenti-emessi/nuovo?tipo=DIC', '/documenti-emessi/nuovo?tipo=BDC', '/analisi?vista=andamento', '/analisi?vista=uscite', '/analisi?vista=entrate', '/analisi?vista=progetti', '/report?tipo=mensile', '/report?tipo=categorie', '/report?tipo=fornitori', '/report?tipo=nodoc', '/report?tipo=cassa'];
+    '/documenti-emessi/nuovo?tipo=NRS', '/documenti-emessi/nuovo', '/documenti-emessi/nuovo?tipo=DIC', '/documenti-emessi/nuovo?tipo=BDC', '/analisi?vista=andamento', '/analisi?vista=uscite', '/analisi?vista=entrate', '/analisi?vista=progetti', '/report?tipo=mensile', '/report?tipo=categorie', '/report?tipo=fornitori', '/report?tipo=nodoc', '/report?tipo=cassa',
+    '/prima-nota', `/prima-nota?conto=${S.bi}`, `/prima-nota?mese=${Number(today.slice(5, 7))}`];
   if (S.yearStart) {
     const keep = PAGES.filter((x) => !/undefined|null/.test(x) && x !== '/nuovo#doc');
     PAGES.splice(0, PAGES.length, ...keep, ...keep.filter((x) => !['/login', '/offline'].includes(x)).map((x) => `${x}${x.includes('?') ? '&' : '?'}anno=${S.yearStart}`));
@@ -299,7 +300,11 @@ try {
       await c.query('commit'); } catch (e) { await c.query('rollback'); console.log('movimenti dell\'operatore non assegnati:', e.message); } finally { c.release(); }
     WHO = { email: 'operatore@test.local', id: op };
     if (!S.yearStart) PAGES.splice(0, PAGES.length, '/', '/movimenti', `/movimenti/${S.movId}`, '/movimenti?stato=draft', '/nuovo', '/rimborsi', '/anticipi', '/anticipi?nuova=1', '/documenti-emessi', '/documenti-emessi/nuovo',
-      '/documenti-emessi/nuovo?tipo=QUI', '/documenti', '/guida', '/altro', '/account', '/account/password', '/sincronizzazione', '/conti');
+      '/documenti-emessi/nuovo?tipo=QUI', '/documenti', '/guida', '/altro', '/account', '/account/password', '/sincronizzazione', '/conti', '/prima-nota');
+    // 4/12: l'anticipo del seme è a nome dell'operatore, così la sua prima nota ha contenuto
+    const adv = (await pool.query(`select id, org_id from accounts where holder = 'Fanomezantsoa Rakotondrabe'`)).rows[0];
+    if (adv) await pool.query(`insert into advance_requests(org_id, account_id, beneficiary_id, amount, currency, purpose, use_date, report_by, requested_by, status)
+      values ($1, $2, $3, 1250000, 'MGA', 'Consegna materiale scolastico', current_date, current_date + 15, $3, 'delivered')`, [adv.org_id, adv.id, op]);
   }
   if (['responsabile', 'read_only', 'admin'].includes(process.env.ROLE)) {
     const u = (await pool.query(`insert into auth.users(email, raw_app_meta_data, raw_user_meta_data) values ($1, $2, $3) returning id`,
@@ -335,6 +340,19 @@ try {
         assert.deepEqual(errs.filter((e) => /hydrat|did not match|mismatch/i.test(e)), [], 'nessun errore di idratazione');
         await sp.close();
       }
+    }
+    // PN_FILES=1 (4/12): scarica Excel e PDF della prima nota con il profilo in prova, per controllarli a parte
+    if (process.env.PN_FILES) {
+      for (const [f, ct] of [['xlsx', 'spreadsheetml'], ['pdf', 'application/pdf']]) for (const qs of ['', `&mese=${Number(today.slice(5, 7))}`, `&conto=${S.bi}`]) {
+        const r = await page.request.get(`${base}/api/v1/prima-nota?formato=${f}${qs}`);
+        assert.equal(r.status(), 200, `prima nota ${f}${qs}: ${r.status()} ${(await r.text()).slice(0, 200)}`);
+        assert.ok((r.headers()['content-type'] ?? '').includes(ct), `tipo del file ${f}`);
+        assert.ok(/attachment; filename="(prima-nota|brouillard)-\d{4}/.test(r.headers()['content-disposition'] ?? ''), 'nome del file');
+        fs.writeFileSync(`${SHOTS}/pn_${lang}${qs.replace(/[^a-z0-9]+/gi, '_')}.${f}`, await r.body());
+      }
+      const anon = await (await browser.newContext()).request.get(`${base}/api/v1/prima-nota?formato=xlsx`, { maxRedirects: 0 });
+      assert.ok([401, 302, 307].includes(anon.status()), `senza accesso niente file (${anon.status()})`);
+      console.log(`prima nota ${lang}: 6 file scaricati`);
     }
     // negli screenshot di controllo niente schermata d'apertura (ogni pagina di prova è una sessione nuova)
     await ctx.addInitScript(() => { try { sessionStorage.setItem('yc-splash', '1'); } catch {} });

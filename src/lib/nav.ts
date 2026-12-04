@@ -21,7 +21,7 @@ export const SECTIONS: Section[] = [
   { id: 'mov', key: 'nav_movements', hint: 'hint_mov', ic: 'list', also: ['/nuovo'], subs: [
     { href: '/movimenti', key: 'sub_register' }, { href: '/verifica', key: 'nav_verify', roles: RESP }, { href: '/rimborsi', key: 'nav_reimb' }, { href: '/controparti', key: 'sub_parties', noOp: true }] },
   { id: 'cassa', key: 'nav_accounts', hint: 'hint_cassa', ic: 'bank', subs: [
-    { href: '/conti', key: 'sub_balances', noOp: true }, { href: '/anticipi', key: 'nav_advances' },
+    { href: '/conti', key: 'sub_balances', noOp: true }, { href: '/prima-nota', key: 'sub_journal' }, { href: '/anticipi', key: 'nav_advances' },
     { href: '/riconciliazione', key: 'sub_rec', roles: STAFF }, { href: '/cambi', key: 'sub_fx', noOp: true }] },
   // Preventivo in due schede (12/11): le righe con riquadri e grafici, e il riepilogo; il confronto con il consuntivo è in Analisi
   { id: 'bud', key: 'nav_budget', hint: 'hint_bud', ic: 'wallet', roles: STAFF, subs: [
@@ -72,7 +72,7 @@ export function locate(secs: Section[], path: string): { sec: Section | null; su
 }
 
 // Pagine in cui l'anno nell'intestazione cambia ciò che si vede (parametro ?anno=).
-export const YEAR_PATHS = ['/', '/chiedi', '/progetti', '/analisi', '/rendiconto', '/report', '/preventivo', '/preventivo/riepilogo', '/documenti-emessi', '/cambi'];
+export const YEAR_PATHS = ['/', '/chiedi', '/progetti', '/analisi', '/rendiconto', '/report', '/preventivo', '/preventivo/riepilogo', '/documenti-emessi', '/cambi', '/prima-nota'];
 
 // Indirizzi che sono una sotto-scheda: lì il titolo è già nell'intestazione e la pagina non lo ripete.
 export const SUB_HREFS = SECTIONS.flatMap((s) => s.subs.map((x) => x.href));

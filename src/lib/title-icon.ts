@@ -3,6 +3,7 @@
 const RULES: [RegExp, string][] = [
   // J8 (giro 13): autocertificazione = documento; storno = freccia di ritorno
   [/autocertific|attestation|auto-certific/, 'file'],
+  [/prima nota|brouillard/, 'list'],
   [/storn|extourn/, 'sync'],
   [/storico|historique|modifiche|modifications/, 'clock'],
   [/da fare|a faire|verific|controll|riconcil|rapproch|chiusur|cloture/, 'check'],

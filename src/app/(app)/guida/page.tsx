@@ -19,7 +19,7 @@ export default async function Guide() {
   const staff = can(me, STAFF);
   const tasks = GUIDE_TASKS.filter((g) => (staff ? !g.op : !g.staff));
   // operatore: solo le pagine che può usare (revisione 19/11: Preventivo, Utenti, Riconciliazione… non lo riguardano)
-  const OP_HREFS = new Set(['/nuovo', '/guida', '/', '/movimenti', '/rimborsi', '/documenti', '/documenti-emessi', '/anticipi', '/altro', '/account', '/sincronizzazione'])   // 1/12: senza Scadenze, Conti e Progetti;
+  const OP_HREFS = new Set(['/nuovo', '/guida', '/', '/movimenti', '/rimborsi', '/documenti', '/documenti-emessi', '/anticipi', '/prima-nota', '/altro', '/account', '/sincronizzazione'])   // 1/12: senza Scadenze, Conti e Progetti;
   const HELPV = staff ? HELP : HELP.filter((h) => OP_HREFS.has(h.href));
   const SECV = HELP_SECTIONS.filter((x) => HELPV.some((h) => h.sec === x.id));
   const L = (it: string, fr: string) => (lang === 'fr' ? fr : it);
