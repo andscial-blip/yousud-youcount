@@ -83,7 +83,7 @@ export function ReconcileForm({ accountId, accountName, currency, legs, previous
   // riga senza movimento: nuovo movimento precompilato (in un'altra scheda, per non perdere l'import)
   const addHref = (u: StmtLine) => '/nuovo?' + new URLSearchParams({
     tipo: u.amount > 0 ? 'income' : 'expense', data: u.date, importo: String(Math.abs(u.amount)), conto: accountId,
-    desc: u.text.slice(0, 300) }).toString();
+    desc: u.text.slice(0, 300), nodoc: 'estratto' }).toString();
   const FR = lang === 'fr';
   const inPeriod = legs.filter(usable), later = legs.filter((l) => !usable(l));
   const [shown, setShown] = useState(100);

@@ -41,7 +41,7 @@ type Dup = { id: string; ref: string | null; op_date: string; amount: string; cu
 const today = () => todayYmd();
 
 // Precompilazione di un movimento nuovo (es. da una riga dell'estratto conto senza corrispondenza)
-export type Prefill = { kind?: Kind; op_date?: string; amount?: number; account_id?: string; description?: string; own?: boolean; project_id?: string;
+export type Prefill = { kind?: Kind; op_date?: string; amount?: number; account_id?: string; description?: string; own?: boolean; project_id?: string; no_doc_reason?: string;
   // copia corretta di un movimento stornato: stessi dati e stessi allegati dell'originale
   category_id?: string; grant_id?: string; counterparty_id?: string; payment_method_id?: string; notes?: string; docs?: { id: string; label: string }[] };
 type Props = { refData: RefData; t: Dict; initial?: Initial; prefill?: Prefill };
@@ -144,8 +144,8 @@ function Form({ refData: R, t, initial, prefill: P, onQueued }: Props & { onQueu
   const [methodId, setMethodId] = useState(initial?.payment_method_id ?? P?.payment_method_id ?? lmMethod);
   const [description, setDescription] = useState(initial?.description ?? P?.description ?? '');
   const [notes, setNotes] = useState(initial?.notes ?? P?.notes ?? '');
-  const [noDoc, setNoDoc] = useState(Boolean(initial?.no_doc_reason));
-  const [noDocReason, setNoDocReason] = useState(initial?.no_doc_reason ?? '');
+  const [noDoc, setNoDoc] = useState(Boolean(initial?.no_doc_reason ?? P?.no_doc_reason));
+  const [noDocReason, setNoDocReason] = useState(initial?.no_doc_reason ?? P?.no_doc_reason ?? '');
   const [docs, setDocs] = useState<Doc[]>((initial?.docs ?? P?.docs ?? []).map((d) => ({ key: d.id, label: d.label, state: 'ok', id: d.id })));
   const [dups, setDups] = useState<Dup[]>([]);
   const [scanQueue, setScanQueue] = useState<File[]>([]);

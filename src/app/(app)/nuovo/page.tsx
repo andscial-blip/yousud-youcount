@@ -28,6 +28,8 @@ export default async function NewMovement({ searchParams }: { searchParams: SP }
     account_id: refData.accounts.some((a) => a.id === account) ? account : undefined,
     description: one(sp.desc).slice(0, 300) || undefined,
     own: one(sp.tasca) === '1' ? true : undefined,
+    // riga dell'estratto conto: il giustificativo è l'estratto stesso (il movimento non resta in bozza per questo)
+    no_doc_reason: one(sp.nodoc) === 'estratto' ? (lang === 'fr' ? 'Mouvement bancaire : justifié par le relevé de compte' : 'Movimento bancario: documentato dall\'estratto conto') : undefined,
     // progetto già scelto (da «+ Ricevuta» di una richiesta di anticipo)
     project_id: refData.projects.some((x) => x.id === one(sp.progetto)) ? one(sp.progetto) : undefined,
   };

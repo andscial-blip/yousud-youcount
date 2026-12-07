@@ -37,6 +37,11 @@ export default async function Analysis({ searchParams }: { searchParams: Promise
   if (prj) bq = bq.eq('project_id', prj);
   let pq = supabase.from('v_ledger').select('kind, amount_eur, month').eq('year', year - 1).neq('kind', 'transfer').eq('out_of_report', false).limit(50000);
   if (prj) pq = pq.eq('project_id', prj);
+  // bozze dell'anno: non entrano nei totali (non sono registrate), ma vanno dette, altrimenti le entrate «spariscono»
+  let dq = supabase.from('movements').select('kind, amount_eur, sign').eq('status', 'draft').in('kind', ['income', 'expense'])
+    .gte('op_date', `${year}-01-01`).lte('op_date', `${year}-12-31`).limit(20000);
+  if (prj) dq = dq.eq('project_id', prj);
+  const draftsP = dq.returns<{ kind: string; amount_eur: string | null; sign: number }[]>();
   const prjColsP = loadProjectColors(supabase);
   const [{ data: prevLed }, { data: led, error }, { data: cats }, { data: groups }, { data: budget0 }, { data: cps }, { data: accs }, { data: projects }, { data: cmp }] = await Promise.all([
     pq,
@@ -150,6 +155,9 @@ export default async function Analysis({ searchParams }: { searchParams: Promise
   const net = totIn - totOut;
   const mTip = (title: string, k: 'inc' | 'out') => `${title}\n${months.slice(0, Math.max(lastM, 1)).map((m, n) => `${MESI[lang][n]}: ${e0(m[k])}`).join('\n')}`;
   const prjCols = await prjColsP;
+  const drafts = (await draftsP).data ?? [];
+  const dIn = drafts.filter((d) => d.kind === 'income'), dOut = drafts.filter((d) => d.kind === 'expense');
+  const dSum = (xs: typeof drafts) => xs.reduce((a, d) => a + Number(d.amount_eur ?? 0) * (d.sign ?? 1), 0);
   const top6 = (xs: { k: string; label: string; v: number; href?: string }[], rest: string) => {
     const all = xs.filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
     const r = all.length > 6 ? [...all.slice(0, 5), { k: 'rest', label: `${rest} (${all.length - 5})`, v: all.slice(5).reduce((a, x) => a + x.v, 0) }] : all;
@@ -197,6 +205,15 @@ export default async function Analysis({ searchParams }: { searchParams: Promise
           </select>} />
       </section>
 
+      {drafts.length > 0 && (
+        <div className="note warn">
+          {lg(`Non contati in questi totali: ${drafts.length} movimenti in bozza del ${year}`, `Non comptés dans ces totaux : ${drafts.length} mouvements en brouillon de ${year}`)}
+          {dIn.length > 0 && ` · ${lg('entrate', 'recettes')} ${e0(dSum(dIn))} (${dIn.length})`}
+          {dOut.length > 0 && ` · ${lg('uscite', 'dépenses')} ${e0(dSum(dOut))} (${dOut.length})`}
+          {'. '}{lg('Si contano quando sono registrati.', 'Ils sont comptés une fois enregistrés.')}{' '}
+          <Link href={mov({ stato: 'draft' })}>{lg('Apri le bozze', 'Ouvrir les brouillons')}</Link>
+        </div>
+      )}
       <div className="kpis dk prk">
         <div className="kpi">
           <div className="l">{t('legend_in')}</div>
