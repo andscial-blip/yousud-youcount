@@ -24,7 +24,7 @@ type Row = {
 const PAGE = 40;   // pagine corte: su telefono 100 schede erano 15.000 px (revisione 14/11)
 const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
 const isId = (v: string) => /^[0-9a-f-]{36}$/.test(v);
-const KEYS = ['mie', 'stato', 'q', 'progetto', 'conto', 'dal', 'al', 'codice', 'tipo', 'cp', 'metodo', 'valuta', 'doc', 'demo', 'p'] as const;
+const KEYS = ['mie', 'stato', 'q', 'progetto', 'conto', 'dal', 'al', 'codice', 'tipo', 'cp', 'metodo', 'valuta', 'doc', 'demo', 'ord', 'p'] as const;
 type SP = Partial<Record<(typeof KEYS)[number] | 'ok' | 'err', string>>;
 
 // Registro dei movimenti: ricerca e filtri combinabili (tutti nell'indirizzo, quindi salvabili e condivisibili),
@@ -48,6 +48,25 @@ export default async function Movements({ searchParams }: { searchParams: Promis
   // 1/12: l'operatore vede soltanto i movimenti inseriti da lui (scelta del committente); niente più «Tutti»
   const mine = isOp ? true : sp.mie === '1';
   const page = Math.max(1, Math.min(1000, Number(sp.p) || 1));
+  // ordinamento (8/12): data dell'operazione (predefinito, dalla più recente), numero di registrazione, descrizione, importo in euro
+  const ORD = ['data', 'data_su', 'rif', 'rif_giu', 'desc', 'desc_giu', 'importo', 'importo_su'] as const;
+  type Ord = (typeof ORD)[number];
+  const ord: Ord = (ORD as readonly string[]).includes(sp.ord ?? '') ? (sp.ord as Ord) : 'data';
+  const sortQ = <Q,>(q0: Q): Q => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const q = q0 as any;
+    switch (ord) {
+      case 'data_su': return q.order('op_date', { ascending: true }).order('created_at', { ascending: true });
+      // ordine di registrazione: recorded_at e poi il numero (il testo MOV-anno-NNN da solo sbaglierebbe oltre 999); le bozze in fondo
+      case 'rif': return q.order('recorded_at', { ascending: true, nullsFirst: false }).order('ref', { ascending: true, nullsFirst: false });
+      case 'rif_giu': return q.order('recorded_at', { ascending: false, nullsFirst: false }).order('ref', { ascending: false, nullsFirst: false });
+      case 'desc': return q.order('description', { ascending: true }).order('op_date', { ascending: false });
+      case 'desc_giu': return q.order('description', { ascending: false }).order('op_date', { ascending: false });
+      case 'importo': return q.order('amount_eur', { ascending: false, nullsFirst: false }).order('op_date', { ascending: false });
+      case 'importo_su': return q.order('amount_eur', { ascending: true, nullsFirst: false }).order('op_date', { ascending: false });
+      default: return q.order('op_date', { ascending: false }).order('created_at', { ascending: false });
+    }
+  };
   // operatore, vista «Tutti» (revisione 20/11): i movimenti delle casse e degli anticipi del Madagascar, più i propri;
   // non i movimenti dei conti bancari e italiani, che vedono responsabili e amministratori
   // operatore: casse del Madagascar, senza i movimenti del personale (stipendi e compensi, codici 1xx) degli altri (N9-1, giro 12)
@@ -84,11 +103,10 @@ export default async function Movements({ searchParams }: { searchParams: Promis
   };
   const admin = can(me, ['super_admin', 'admin']);
   const [{ data, error, count }, { data: sums }, { data: projects }, { data: accounts }, { data: cats }, { data: cps }, { data: pms }, { count: allCount }, { data: bk }, { count: nRec0 }] = await Promise.all([
-    apply(supabase.from('movements')
+    sortQ(apply(supabase.from('movements')
       .select(`id, ref, op_date, kind, status, demo, description, amount, currency, sign, amount_eur, reverses_id, no_doc_reason, reimb_status, paid_by, docs:movement_documents(count), sc:self_certs(signed_at),
              account:accounts!movements_account_id_fkey(name_it, name_fr), category:categories(code), project:projects(name), counterparty:counterparties(name),
-             method:payment_methods(name_it, name_fr), tr:movement_translations(source, it, fr)`, { count: 'exact' }))
-      .order('op_date', { ascending: false }).order('created_at', { ascending: false })
+             method:payment_methods(name_it, name_fr), tr:movement_translations(source, it, fr)`, { count: 'exact' })))
       .range((page - 1) * PAGE, page * PAGE - 1).returns<Row[]>(),
     // i totali servono solo a chi vede i riquadri contabili: l'operatore non li ha (velocità, N9-1)
     isOp ? Promise.resolve({ data: [] as { kind: string; sign: number; amount_eur: string | null; status: string; op_date: string }[] }) : apply(supabase.from('movements').select('kind, sign, amount_eur, status, op_date')).neq('status', 'draft').neq('kind', 'transfer').limit(20000),
@@ -132,9 +150,22 @@ export default async function Movements({ searchParams }: { searchParams: Promis
     if (i == null) continue;
     bN[i]!++; if (r.kind === 'income') bIn[i]! += v; else if (r.kind === 'expense') bOut[i]! += v;
   }
-  const cur: SP = { mie: isOp ? (mine ? '' : '0') : (mine ? '1' : ''), stato, q: term, progetto: f.prj, conto: f.acc, dal: f.from, al: f.to, codice: f.cat, tipo: f.tipo, cp: f.cp, metodo: f.pm, valuta: f.cur, doc: f.doc, demo: f.demo };
+  const cur: SP = { mie: isOp ? (mine ? '' : '0') : (mine ? '1' : ''), stato, q: term, progetto: f.prj, conto: f.acc, dal: f.from, al: f.to, codice: f.cat, tipo: f.tipo, cp: f.cp, metodo: f.pm, valuta: f.cur, doc: f.doc, demo: f.demo, ord: ord === 'data' ? '' : ord };
   const qs = (over: SP) => { const u = new URLSearchParams(); for (const [k, x] of Object.entries({ ...cur, p: '', ...over })) if (x) u.set(k, String(x)); return u.toString(); };
   const href = (over: SP) => { const s = qs(over); return s ? `/movimenti?${s}` : '/movimenti'; };
+  // intestazione cliccabile: primo clic nel verso naturale, secondo clic nel verso opposto
+  const sortTh = (label: string, a: Ord, b: Ord) => {
+    const on = ord === a ? '↓' : ord === b ? '↑' : '';
+    const next = ord === a ? b : a;
+    return <Link className="th-sort" href={href({ ord: next === 'data' ? '' : next })} scroll={false} aria-label={`${L('Ordina per', 'Trier par')} ${label.toLowerCase()}`}>{label}{on && <span aria-hidden="true"> {on}</span>}</Link>;
+  };
+  const flip = (a: Ord, b: Ord) => (ord === a ? b : a);
+  const sortOpts: { k: Ord; label: string; on: boolean }[] = [
+    { k: flip('data', 'data_su'), label: `${L('Data', 'Date')}${ord === 'data' ? ' ↓' : ord === 'data_su' ? ' ↑' : ''}`, on: ord === 'data' || ord === 'data_su' },
+    { k: flip('rif', 'rif_giu'), label: `${L('N. registrazione', 'N° d\'enregistrement')}${ord === 'rif' ? ' ↑' : ord === 'rif_giu' ? ' ↓' : ''}`, on: ord === 'rif' || ord === 'rif_giu' },
+    { k: flip('desc', 'desc_giu'), label: `${L('Descrizione', 'Description')}${ord === 'desc' ? ' A–Z' : ord === 'desc_giu' ? ' Z–A' : ''}`, on: ord === 'desc' || ord === 'desc_giu' },
+    { k: flip('importo', 'importo_su'), label: `${L('Importo', 'Montant')}${ord === 'importo' ? ' ↓' : ord === 'importo_su' ? ' ↑' : ''}`, on: ord === 'importo' || ord === 'importo_su' },
+  ];
   const active = [f.prj, f.acc, f.from, f.to, f.cat, f.tipo, f.cp, f.pm, f.cur, f.doc, f.demo].filter(Boolean).length;
   const now = orgNow(), y = now.getFullYear(), mo = now.getMonth();
   const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -209,7 +240,7 @@ export default async function Movements({ searchParams }: { searchParams: Promis
       {isOp && <p className="muted mv-oprow">{total === 1 ? L('1 movimento', '1 mouvement') : L(`${num(total, lang)} movimenti`, `${num(total, lang)} mouvements`)}{nRec > 0 && <> · <Link href={href({ stato: 'recorded' })}>{L(`${num(nRec, lang)} da verificare`, `${num(nRec, lang)} à vérifier`)}</Link></>}</p>}
 
       <Panel>
-        <FilterBar action="/movimenti" lang={lang} hidden={cur.mie ? { mie: cur.mie } : undefined} search={{ value: term, placeholder: t('search_mov') }}
+        <FilterBar action="/movimenti" lang={lang} hidden={{ mie: cur.mie, ord: cur.ord }} search={{ value: term, placeholder: t('search_mov') }}
           after={<a className="btn fb-exp" href={expHref} aria-label={expLabel} title={L('Scarica tutti i movimenti dell’anno: non segue i filtri', 'Télécharge tous les mouvements de l’année : ne suit pas les filtres')}><Ico name="download" /><span>{expLabel}</span></a>}
           active={active + (stato ? 1 : 0)} reset={term || stato || active > 0 ? '/movimenti' : null}
           result={total === 1 ? L('Mostra 1 movimento', 'Afficher 1 mouvement') : L(`Mostra ${num(total, lang)} movimenti`, `Afficher ${num(total, lang)} mouvements`)}
@@ -255,10 +286,16 @@ export default async function Movements({ searchParams }: { searchParams: Promis
         {(data ?? []).length === 0 && (term || stato || active > 0 || page > 1) ? <p className="panel-b muted" style={{ margin: 0 }}>{t('empty_search')}</p>
           : (data ?? []).length === 0 ? <EmptyState title={t('empty_mov')} text={t('empty_mov_t')} badge="plus"
             action={<Link className="btn primary" href="/nuovo"><Ico name="plus" />{t('nav_new_long').replace('+ ', '')}</Link>} /> : <>
+          <div className="mv-sort">
+            <span className="muted small">{L('Ordina per', 'Trier par')}</span>
+            <nav className="segs" aria-label={L('Ordina per', 'Trier par')}>
+              {sortOpts.map((o) => <Link key={o.k} href={href({ ord: o.k === 'data' ? '' : o.k })} aria-current={o.on ? 'page' : undefined} scroll={false}>{o.label}</Link>)}
+            </nav>
+          </div>
           <div className="mv-tw"><table className="t keep mv-table">
             <thead>
-              <tr><th style={{ width: 36 }}><span className="sr-only">{t('type')}</span></th><th>{t('date')}</th><th>{t('description')}</th><th>{t('code')}</th>
-                <th>{t('project')} · {t('account')}</th><th className="r">{t('amount')}</th><th style={{ width: 32 }}><span className="sr-only">{t('f_doc')}</span></th><th>{t('status')}</th></tr>
+              <tr><th style={{ width: 36 }}><span className="sr-only">{t('type')}</span></th><th>{sortTh(t('date'), 'data', 'data_su')}</th><th>{sortTh(t('description'), 'desc', 'desc_giu')}</th><th>{t('code')}</th>
+                <th>{t('project')} · {t('account')}</th><th className="r">{sortTh(t('amount'), 'importo', 'importo_su')}</th><th style={{ width: 32 }}><span className="sr-only">{t('f_doc')}</span></th><th>{t('status')}</th></tr>
             </thead>
             <tbody>
               {data!.map((m) => {
