@@ -631,7 +631,7 @@ Richiesta di Andrea: «l'app mi fa direttamente la prima nota?» → no; propost
 
 ## 08/12 – Ricevute emesse e firma
 - Emesse RIC-2026-001…037 (13.280 €), PDF archiviati e collegati ai movimenti; no_doc_reason azzerato (backup backup_20261207.movements_ric_20261208).
-- Copie per la firma in Drive: 03.4 › «DA FIRMARE – Ricevute e dichiarazioni 2026 (temporanea)» (id 1WTkz_XAjYgHTdh91Omh8gEMTo0Yw5Keg): 37 RIC + DIC-2026-001 + «00 TUTTI DA STAMPARE E FIRMARE.pdf» (39 pagine). Rigenerate in locale con doc-model/doc-pdf (stessi byte ±1 delle archiviate; il DIC ha il logo attuale, l'archiviato quello precedente).
+- Copie per la firma in Drive: 03.4 › «DA FIRMARE – Ricevute e dichiarazioni 2026 (temporanea)» (id 1GMncIWynsOtSp0TSkoEqofGPi9v_jkTQ, la prima versione è nel cestino): RIC-001…042 + DIC-2026-001 + «00 TUTTI…» (44 pagine), con luogo stampato (Valle di Maddaloni (CE); Antananarivo per il DIC) e campo data compilabile in Anteprima. Sottocartella «Soci – domande di ammissione e verbale CD» (1THtS2SpcqLRlCLVG1YwrU9Q-9N962wMW): 12 domande di regolarizzazione + 6 domande per i non soci (Rossi A., Rossi G., Mencare, Conte S., Conte C., Blanco) + verbale CD compilabile; generatore /home/claude/moduli/gen.py. Rigenerate in locale con doc-model/doc-pdf (stessi byte ±1 delle archiviate; il DIC ha il logo attuale, l'archiviato quello precedente).
 - Quando Andrea dice «fatto»: spostare le firmate nelle cartelle giuste con nome definitivo e allegarle ai movimenti in YouCount.
-- In sospeso: 5 donazioni con nome troncato (MOV-163/167/168/170/194), quote MOV-166/169 (non soci), G&G (contratto), notula Zacchigna, quietanza affitto Randriamamonjy.
+- Emesse anche RIC-038…042 (MOV-163/167/168/170/194, nomi leggibili). In sospeso: quote MOV-166/169 (non soci), G&G (contratto), notula Zacchigna, quietanza affitto Randriamamonjy.
 - Nuovo codice 909 (quote associative a reti); filtro doc=manca con campo calcolato public.doc_missing (spese ed entrate).
