@@ -628,3 +628,10 @@ Richiesta di Andrea: «l'app mi fa direttamente la prima nota?» → no; propost
 - 08/12 (5): PayPal 13/07–08/12 → donazione Ghioni 02/08 (100 €, E101) + tariffa 3,75 € (806); bozza Machi 04/05 registrata. Saldo PayPal in YouCount 0,25 € = estratto. Estratto in Drive 03.x › 2026 («2026_ESTRATTO CONTO_PayPal_2026-07-13_2026-12-08.pdf»). Verbale CD 03/12/2026 (apertura conto Access Bank, firma ad Alessandro) in 01.4 Consiglio Direttivo › 2026 come «2026-12-03_VERBALE_CD_FIRMATO.pdf».
 - Affitti: MOV-2026-183 e ricevute 06–09 sono spese diverse (confermato da Andrea): restano entrambi.
 - Da fare con l'estratto conto di Alessandro: prelievi = giroconti EUR→MGA (euro addebitati / ariary ricevuti); pagamenti con carta = uscite dal conto EUR con l'importo in euro addebitato (es. Carrefour 18/06 pagato «CB»). Quando arriverà il conto Access Bank: nuovo conto MGA in YouCount.
+
+## 08/12 – Ricevute emesse e firma
+- Emesse RIC-2026-001…037 (13.280 €), PDF archiviati e collegati ai movimenti; no_doc_reason azzerato (backup backup_20261207.movements_ric_20261208).
+- Copie per la firma in Drive: 03.4 › «DA FIRMARE – Ricevute e dichiarazioni 2026 (temporanea)» (id 1WTkz_XAjYgHTdh91Omh8gEMTo0Yw5Keg): 37 RIC + DIC-2026-001 + «00 TUTTI DA STAMPARE E FIRMARE.pdf» (39 pagine). Rigenerate in locale con doc-model/doc-pdf (stessi byte ±1 delle archiviate; il DIC ha il logo attuale, l'archiviato quello precedente).
+- Quando Andrea dice «fatto»: spostare le firmate nelle cartelle giuste con nome definitivo e allegarle ai movimenti in YouCount.
+- In sospeso: 5 donazioni con nome troncato (MOV-163/167/168/170/194), quote MOV-166/169 (non soci), G&G (contratto), notula Zacchigna, quietanza affitto Randriamamonjy.
+- Nuovo codice 909 (quote associative a reti); filtro doc=manca con campo calcolato public.doc_missing (spese ed entrate).
