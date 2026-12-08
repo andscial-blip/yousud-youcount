@@ -617,3 +617,9 @@ Richiesta di Andrea: «l'app mi fa direttamente la prima nota?» → no; propost
 - Il motivo di assenza del giustificativo ora si può indicare anche sui giroconti. Nessun obbligo a livello di database: i flussi anticipi salvano il giroconto prima della firma della ricevuta di consegna.
 - Intestazione completa su tutti i documenti emessi (ricevute, quietanze, notule, note, autorizzazioni, dichiarazioni, buoni d'ordine, autocertificazioni) e sulla ricevuta di consegna anticipi: logo, nome, sede e C.F., iscrizione RUNTS, email · telefono · sito (`orgHeaderLines` in doc-model). Il piede ora riporta solo numero, ente e pagina.
 - Logo dei documenti (impostazione `org_logo`): ora il logo orizzontale YouSud arancione dal Drive (08.1 Identità visiva, «Horizontal logo.svg»), PNG 420×112 a 32 colori. Il precedente è in `backup_20261207.settings_org_logo_20261208`. Versione verde VISIO: stesso SVG ricolorato, da fare solo se si adotta VISIO.
+
+## 08/12 (3) – Prime ricevute Madagascar (anticipi Alessandro Greco)
+- 33 foto (Archivio.zip sulla Scrivania) → 27 PDF raddrizzati e ritagliati, uno per acquisto, in Drive YouSud › 03 Amministrazione › 03.4 Banca e cassa Madagascar › Giustificativi › «2026 – Anticipi Alessandro Greco (da rinominare)», nomi TMP_….
+- 22 movimenti di uscita dai conti anticipi di Alessandro (21 MGA, 1 EUR), PDF allegati tramite l'app in Chrome. Registrati (da verificare): MOV-2026-219…234 (16). Bozze da chiarire (6): Shekinah 24/02 e 04/03 (fattura mista Fermata/YouSud intestata a «D'îles en îles»), lavatrice Uditec 13/10 (intestata a un privato), generatore Faniry 23/10, analisi Institut Pasteur 03/10 e 01/12 (spese sanitarie di Alessandro).
+- Non registrati perché del 2025: ricevute d'affitto n. 01–05 (13,2 M MGA) e sottopentole 18/12/2025 (20.000 MGA). PDF comunque in Drive.
+- Il conto anticipi MGA è negativo finché non si registrano i giroconti EUR→MGA con gli ariary reali.
