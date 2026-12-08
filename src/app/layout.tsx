@@ -1,14 +1,15 @@
 import type { Metadata, Viewport } from 'next';
-import '@fontsource/ibm-plex-sans/latin-400.css';
-import '@fontsource/ibm-plex-sans/latin-500.css';
-import '@fontsource/ibm-plex-sans/latin-600.css';
-import '@fontsource/ibm-plex-sans/latin-700.css';
-import '@fontsource/ibm-plex-sans-condensed/latin-500.css';
-import '@fontsource/ibm-plex-sans-condensed/latin-600.css';
-import '@fontsource/ibm-plex-sans-condensed/latin-700.css';
+// identità VISIO (8/12/2026): Roboto per i testi, Roboto Condensed per titoli, numeri e marchio
+import '@fontsource/roboto/latin-400.css';
+import '@fontsource/roboto/latin-500.css';
+import '@fontsource/roboto/latin-700.css';
+import '@fontsource/roboto-condensed/latin-500.css';
+import '@fontsource/roboto-condensed/latin-600.css';
+import '@fontsource/roboto-condensed/latin-700.css';
 import './cairn-base.css';
 import './cairn-ds.css';
 import './globals.css';
+import './visio.css';
 import { RegisterSW } from '@/components/RegisterSW';
 import { guestLang } from '@/lib/session';
 
@@ -23,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> { const fr = (await 
 }; }
 
 export const viewport: Viewport = {
-  themeColor: [{ media: '(prefers-color-scheme: dark)', color: '#10151C' }, { color: '#F3F5F8' }],
+  themeColor: [{ media: '(prefers-color-scheme: dark)', color: '#0F1A16' }, { color: '#FFF8EC' }],
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',

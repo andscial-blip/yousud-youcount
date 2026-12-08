@@ -1,8 +1,16 @@
-// Marchio YouCount: ricevuta a mosaico nei colori YouSud con la spunta della verifica
-// (vettoriale, generato da scripts/gen_icons.py).
-export function Logo({ size = 40 }: { size?: number }) {
+// Marchio YouCount (identità VISIO, 8/12/2026): ricevuta verde profondo con il globo YouSud e la spunta gialla
+// (vettoriale, generato da scripts/gen_icons_visio.py). Variante chiara sui fondi scuri: sempre nella barra laterale (onDark),
+// altrove solo quando l'app è in tema scuro (le due immagini si alternano via CSS, classi lg-l / lg-d).
+export function Logo({ size = 40, onDark = false }: { size?: number; onDark?: boolean }) {
+  const st = { width: size, height: size };
   // eslint-disable-next-line @next/next/no-img-element
-  return <img className="logo" src="/brand/youcount-mark.svg" alt="" width={size} height={size} style={{ width: size, height: size }} />;
+  if (onDark) return <img className="logo" src="/brand/youcount-mark-light.svg" alt="" width={size} height={size} style={st} />;
+  return <>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img className="logo lg-l" src="/brand/youcount-mark.svg" alt="" width={size} height={size} style={st} />
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img className="logo lg-d" src="/brand/youcount-mark-light.svg" alt="" width={size} height={size} style={st} />
+  </>;
 }
 
 // Nome nello stile di Cairn: maiuscole spaziate; «YOU» nel verde YouSud.

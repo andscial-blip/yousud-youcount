@@ -44,7 +44,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <SyncEngine />
       <div className="app">
         <aside className="side" aria-label={t('nav_sections')}>
-          <Link href="/" className="side-brand" aria-label={`YouCount, ${t('nav_dashboard')}`}><Logo /><Wordmark /></Link>
+          <Link href="/" className="side-brand" aria-label={`YouCount, ${t('nav_dashboard')}`}><Logo onDark /><Wordmark /></Link>
           <SideNav secs={secs} label={t('nav_sections')} home={lang === 'fr' ? 'Accueil' : undefined} />
           <div className="side-foot">
             <SyncBadge labels={syncL} lang={lang} />
