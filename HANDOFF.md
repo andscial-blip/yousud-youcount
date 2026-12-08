@@ -635,3 +635,9 @@ Richiesta di Andrea: «l'app mi fa direttamente la prima nota?» → no; propost
 - Quando Andrea dice «fatto»: spostare le firmate nelle cartelle giuste con nome definitivo e allegarle ai movimenti in YouCount.
 - Emesse anche RIC-038…042 (MOV-163/167/168/170/194, nomi leggibili). In sospeso: quote MOV-166/169 (non soci), G&G (contratto), notula Zacchigna, quietanza affitto Randriamamonjy.
 - Nuovo codice 909 (quote associative a reti); filtro doc=manca con campo calcolato public.doc_missing (spese ed entrate).
+
+## 08/12 (6) – Ricevute firmate archiviate
+- Firme (immagini di Pasquale Esposito e Alessandro Greco) e timbro YouSud apposti su RIC-2026-001…042 e DIC-2026-001, data 08/12/2026 (script /home/claude/render/sign.py, firme in /home/claude/firme).
+- Drive: RIC firmate in 03.6 › 2026 come «AAAA-MM-GG_RIC-2026-NNN_Nome_ImportoEUR_FIRMATA.pdf» (data = data del pagamento); DIC firmata in 03.4 › Giustificativi › «2026 – Anticipi Alessandro Greco» come «2026-12-08_DIC-2026-001_…_FIRMATA.pdf». Cartella «DA FIRMARE» con le copie non firmate nel cestino.
+- Verbale CD unico + 18 domande di ammissione: in 02 Soci e Volontari › «DA FIRMARE – Verbale CD e domande di ammissione soci (temporanea)» (id 1IYRwlu4mB73KIizsLBAHt4afyZOQygTB). Non firmati: servono data/ora/presenti della riunione, firme di presidente e segretaria; le domande le firmano i soci.
+- YouCount: le 43 copie firmate caricate nello storage dal browser (sessione di Andrea, `register_document`, nome «… - firmata.pdf») e collegate con SQL ai movimenti già collegati al documento emesso (89 righe in movement_documents: 42 ricevute + DIC su 47 giroconti). La copia non firmata resta collegata.
