@@ -67,6 +67,12 @@ const MODES: ScanMode[] = ['document', 'bw', 'photo'];
 const lastMode = (): ScanMode => {
   try { const m = localStorage.getItem('yc-scan-mode') as ScanMode | null; return m && MODES.includes(m) ? m : 'document'; } catch { return 'document'; }
 };
+// 8/12: larghezza della foto che lascia visibili titolo, istruzioni e pulsanti anche su un telefono basso, senza deformarla
+// (prima altezza massima con larghezza piena: la foto si schiacciava e i pulsanti finivano sotto il bordo)
+const fitW = (im: { width: number; height: number }, vh: number, reserve: number) => {
+  const ar = im.width / im.height;
+  return `min(100%, calc(${vh}vh * ${ar.toFixed(4)}), calc((100dvh - ${reserve}px) * ${ar.toFixed(4)}))`;
+};
 const tick = () => new Promise((r) => setTimeout(r, 30));   // lascia disegnare "Elaborazione…"
 
 // Due passi: 1) ritaglio con quattro angoli trascinabili; 2) anteprima del risultato con tre resa
@@ -77,7 +83,9 @@ export function ScanEditor({ file, t, onDone, onCancel }: {
   const [img, setImg] = useState<Img | null>(null);
   const [corners, setCorners] = useState<Pt[]>([]);
   const [busy, setBusy] = useState(false);
-  const [drag, setDrag] = useState<number | null>(null);
+  // trascinamento di un angolo: quale angolo, dove si è appoggiato il dito e dove stava l'angolo (si sposta della differenza, senza saltare sotto il dito)
+  const [drag, setDrag] = useState<{ i: number; from: Pt; start: Pt } | null>(null);
+  const [k, setK] = useState(1);   // pixel dell'immagine per pixel dello schermo: le maniglie restano grandi uguali su ogni telefono
   const [step, setStep] = useState<'crop' | 'result'>('crop');
   const [mode, setMode] = useState<ScanMode>('document');
   const [result, setResult] = useState<Img | null>(null);
@@ -99,6 +107,40 @@ export function ScanEditor({ file, t, onDone, onCancel }: {
   function point(e: React.PointerEvent) {
     const r = svg.current!.getBoundingClientRect();
     return { x: ((e.clientX - r.left) / r.width) * img!.width, y: ((e.clientY - r.top) / r.height) * img!.height };
+  }
+  const clamp = (p: Pt): Pt => ({ x: Math.min(Math.max(p.x, 0), img!.width), y: Math.min(Math.max(p.y, 0), img!.height) });
+  // dimensione a schermo della foto: serve per maniglie e zona di presa in pixel dello schermo
+  useEffect(() => {
+    const el = svg.current; if (!el || !img) return;
+    const upd = () => { const w = el.getBoundingClientRect().width; if (w > 0) setK(img.width / w); };
+    upd();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(upd) : null;
+    ro?.observe(el); window.addEventListener('resize', upd);
+    return () => { ro?.disconnect(); window.removeEventListener('resize', upd); };
+  }, [img, step]);
+  // 8/12: il dito copre la maniglia e le maniglie erano piccole (8 px su un telefono): ora si prende l'angolo più vicino
+  // entro 44 px dal punto toccato, ovunque nella foto, e la presa è gestita dall'intera area (niente cattura sul cerchio)
+  function grab(e: React.PointerEvent<SVGSVGElement>) {
+    if (!img || !corners.length) return;
+    const p = point(e);
+    let best = -1, bd = Infinity;
+    corners.forEach((c, i) => { const d = Math.hypot(c.x - p.x, c.y - p.y); if (d < bd) { bd = d; best = i; } });
+    if (best < 0 || bd / k > 44) return;
+    e.preventDefault();
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* alcuni browser non la consentono: il trascinamento funziona lo stesso */ }
+    setDrag({ i: best, from: p, start: corners[best]! });
+  }
+  function move(e: React.PointerEvent<SVGSVGElement>) {
+    if (!drag || !img) return;
+    e.preventDefault();
+    const p = point(e);
+    const to = clamp({ x: drag.start.x + p.x - drag.from.x, y: drag.start.y + p.y - drag.from.y });
+    setCorners((cs) => cs.map((c, i) => (i === drag.i ? to : c)));
+  }
+  function release(e: React.PointerEvent<SVGSVGElement>) {
+    if (!drag) return;
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* niente */ }
+    setDrag(null);
   }
 
   async function render(m: ScanMode) {
@@ -138,7 +180,7 @@ export function ScanEditor({ file, t, onDone, onCancel }: {
     onDone({ original: file, prepared: (async () => ({ enhanced: await toJpeg(res, mode === 'photo' ? 0.8 : 0.78), original: await toJpeg(im, 0.72) }))() });
   }
 
-  const r = img ? Math.max(img.width, img.height) / 45 : 10;
+  const r = 12 * k;   // maniglia di 24 px a schermo (prima 1/45 dell'immagine: 8 px su un telefono)
   const L = { document: t.scan_mode_document, bw: t.scan_mode_bw, photo: t.scan_mode_photo };
   return (
     <div className="scan" role="dialog" aria-modal="true" aria-label={t.scan_title}>
@@ -150,17 +192,15 @@ export function ScanEditor({ file, t, onDone, onCancel }: {
         {step === 'crop' ? (
           <div className="scan-stage">
             {!img ? <p className="muted">{t.scan_working}</p> : (
-              <div style={{ position: 'relative', width: '100%', aspectRatio: `${img.width} / ${img.height}`, maxHeight: '62vh' }}>
+              <div style={{ position: 'relative', width: fitW(img, 62, 340), aspectRatio: `${img.width} / ${img.height}`, marginInline: 'auto' }}>
                 <canvas ref={preview} style={{ width: '100%', height: '100%', display: 'block', borderRadius: 8 }} />
                 <svg ref={svg} viewBox={`0 0 ${img.width} ${img.height}`} preserveAspectRatio="none" overflow="visible"
-                     style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', touchAction: 'none', overflow: 'visible' }}
-                     onPointerMove={(e) => { if (drag !== null) setCorners((cs) => cs.map((p, i) => (i === drag ? point(e) : p))); }}
-                     onPointerUp={() => setDrag(null)} onPointerLeave={() => setDrag(null)}>
-                  <polygon points={corners.map((p) => `${p.x},${p.y}`).join(' ')} fill="rgba(232,190,90,.18)" stroke="#E8BE5A" strokeWidth={r / 4} />
+                     style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', touchAction: 'none', overflow: 'visible', cursor: drag ? 'grabbing' : 'default', WebkitUserSelect: 'none', userSelect: 'none' }}
+                     onPointerDown={grab} onPointerMove={move} onPointerUp={release} onPointerCancel={release}>
+                  <polygon points={corners.map((p) => `${p.x},${p.y}`).join(' ')} fill="rgba(232,190,90,.18)" stroke="#E8BE5A" strokeWidth={r / 4} pointerEvents="none" />
                   {corners.map((p, i) => (
-                    <circle key={i} cx={p.x} cy={p.y} r={r} fill="#FFFFFF" stroke="#44546A" strokeWidth={r / 4}
-                            style={{ cursor: 'grab' }}
-                            onPointerDown={(e) => { (e.target as Element).setPointerCapture(e.pointerId); setDrag(i); }} />
+                    <circle key={i} data-corner={i} cx={p.x} cy={p.y} r={drag?.i === i ? r * 1.35 : r} fill={drag?.i === i ? '#E8BE5A' : '#FFFFFF'} stroke="#44546A" strokeWidth={r / 4}
+                            style={{ cursor: 'grab' }} pointerEvents="none" />
                   ))}
                 </svg>
               </div>
@@ -175,7 +215,7 @@ export function ScanEditor({ file, t, onDone, onCancel }: {
               ))}
             </div>
             {result ? (
-              <div style={{ position: 'relative', width: '100%', aspectRatio: `${result.width} / ${result.height}`, maxHeight: '58vh' }}>
+              <div style={{ position: 'relative', width: fitW(result, 58, 300), aspectRatio: `${result.width} / ${result.height}`, marginInline: 'auto' }}>
                 <canvas ref={out} style={{ width: '100%', height: '100%', display: 'block', borderRadius: 8, boxShadow: '0 1px 6px rgba(0,0,0,.18)', background: '#fff' }} />
                 {busy && <div className="scan-busy">{t.scan_working}</div>}
               </div>

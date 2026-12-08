@@ -94,6 +94,9 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
                               <label key={p.id} className="check"><input type="checkbox" name="project" value={p.id} defaultChecked={mine.has(p.id)} /> {p.name}</label>
                             ))}
                           </div>
+                          <p className="hint" style={{ margin: 0 }}>{lang === 'fr'
+                            ? 'Sans aucun projet coché, l\'opérateur les voit tous. En cochant un ou plusieurs projets, il ne voit que ceux-là.'
+                            : 'Se non spunti nessun progetto, l\'operatore li vede tutti. Spuntandone uno o più, vede solo quelli.'}</p>
                           <div><button className="btn primary" type="submit">{t('save')}</button></div>
                         </form>
                       )}

@@ -43,12 +43,23 @@ export async function inviteUser(form: FormData) {
   // il profilo nasce in sola lettura; il ruolo lo assegna l'amministratore con i suoi permessi
   const { error: e2 } = role === 'read_only' ? { error: null }
     : await supabase.rpc('admin_set_role', { p_user: data!.user!.id, p_role: role });
+  // 8/12: un operatore appena invitato vede tutti i progetti (prima nessuno: elenco vuoto e spese rifiutate);
+  // l'amministratore può poi limitarli in Utenti › Progetti visibili
+  if (!e2 && role === 'operator') await supabase.rpc('admin_set_projects', { p_user: data!.user!.id, p_all: true, p_projects: [] });
   done(path, e2);
 }
 
 export async function setRole(form: FormData) {
   const { supabase } = await me();
-  const { error } = await supabase.rpc('admin_set_role', { p_user: String(form.get('id')), p_role: String(form.get('role')) });
+  const id = String(form.get('id')), role = String(form.get('role'));
+  const { error } = await supabase.rpc('admin_set_role', { p_user: id, p_role: role });
+  // chi diventa operatore senza progetti scelti li vede tutti (altrimenti non potrebbe registrare spese)
+  if (!error && role === 'operator') {
+    const [{ data: pr }, { count }] = await Promise.all([
+      supabase.from('profiles').select('all_projects').eq('id', id).maybeSingle(),
+      supabase.from('project_members').select('project_id', { count: 'exact', head: true }).eq('user_id', id)]);
+    if (pr && !pr.all_projects && !count) await supabase.rpc('admin_set_projects', { p_user: id, p_all: true, p_projects: [] });
+  }
   done('/admin/utenti', error);
 }
 
@@ -60,8 +71,10 @@ export async function setActive(form: FormData) {
 
 export async function setProjects(form: FormData) {
   const { supabase } = await me();
+  const projects = form.getAll('project').map(String);
+  // nessun progetto spuntato = tutti i progetti (un elenco vuoto bloccherebbe le spese dell'operatore)
   const { error } = await supabase.rpc('admin_set_projects', {
-    p_user: String(form.get('id')), p_all: form.get('all') === 'on', p_projects: form.getAll('project').map(String),
+    p_user: String(form.get('id')), p_all: form.get('all') === 'on' || projects.length === 0, p_projects: projects,
   });
   done('/admin/utenti', error);
 }

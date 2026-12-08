@@ -130,7 +130,7 @@ const it = {
   empty_verify_t: 'Non ci sono movimenti in attesa di verifica.', empty_docs: 'Nessun giustificativo in archivio',
   net_online: 'In linea', net_offline: 'Senza rete', remove_doc: 'Rimuovi giustificativo', st_reversed: 'Stornato',
   // scansione e lettura IA
-  scan_title: 'Ritaglia e migliora', scan_hint: 'Trascina i quattro angoli sui bordi del documento.', scan_rotate: 'Ruota',
+  scan_title: 'Ritaglia e migliora', scan_hint: 'Appoggia il dito vicino a un angolo e trascinalo sul bordo del documento. «Usa» lo raddrizza e lo migliora.', scan_rotate: 'Ruota',
   scan_reset: 'Bordi automatici', scan_next: 'Ritocca', scan_use_now: 'Usa', scan_back: 'Indietro', scan_use: 'Usa la scansione',
   scan_mode_document: 'Documento', scan_mode_bw: 'Bianco e nero', scan_mode_photo: 'Foto', scan_hint2: 'Scegli come salvarlo: Documento pulisce ombre e colori della luce, Bianco e nero rende il testo più nitido.',
   scan_original: 'Usa la foto originale', scan_working: 'Elaborazione…', scan_cancel: 'Annulla',
@@ -381,7 +381,7 @@ const fr: Record<Key, string> = {
   empty_mov: 'Aucun mouvement', empty_mov_t: 'Saisissez la première dépense ou recette avec le bouton « + ».', empty_verify: 'Tout est vérifié',
   empty_verify_t: 'Aucun mouvement en attente de vérification.', empty_docs: 'Aucun justificatif dans l’archive',
   net_online: 'En ligne', net_offline: 'Hors ligne', remove_doc: 'Retirer le justificatif', st_reversed: 'Extourné',
-  scan_title: 'Recadrer et améliorer', scan_hint: 'Faites glisser les quatre coins sur les bords du document.', scan_rotate: 'Pivoter',
+  scan_title: 'Recadrer et améliorer', scan_hint: 'Posez le doigt près d’un coin et faites-le glisser sur le bord du document. « Utiliser » le redresse et l’améliore.', scan_rotate: 'Pivoter',
   scan_reset: 'Bords automatiques', scan_next: 'Retoucher', scan_use_now: 'Utiliser', scan_back: 'Retour', scan_use: 'Utiliser le scan',
   scan_mode_document: 'Document', scan_mode_bw: 'Noir et blanc', scan_mode_photo: 'Photo', scan_hint2: 'Choisissez le rendu : Document enlève les ombres et la teinte de la lumière, Noir et blanc rend le texte plus net.',
   scan_original: 'Utiliser la photo originale', scan_working: 'Traitement…', scan_cancel: 'Annuler',

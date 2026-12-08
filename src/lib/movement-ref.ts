@@ -60,6 +60,8 @@ export async function loadRefData(supabase: SupabaseClient, me: Me, lang: Lang):
   const recentCats = (k: 'income' | 'expense') => [...new Set(recRows.filter((r) => r.kind === k && r.category_id).map((r) => r.category_id!))].slice(0, 5);
   const lastOf = (k: 'income' | 'expense') => { const r = recRows.find((x) => x.kind === k); return r ? { account_id: r.account_id, project_id: r.project_id, payment_method_id: r.payment_method_id } : null; };
   // un operatore senza "tutti i progetti" vede nel modulo solo quelli assegnati
+  // (8/12: un operatore senza «Tutti i progetti» e senza progetti assegnati vede un elenco vuoto: il database gli rifiuterebbe
+  //  comunque la spesa. Invito, cambio di ruolo e Utenti ora gli danno «Tutti i progetti» quando non ne è scelto nessuno.)
   const allowed = me.role === 'operator' && !me.all_projects ? new Set((mem.data ?? []).map((m) => m.project_id)) : null;
   type G = { code: string; name_it: string; name_fr: string | null } | null;
   return {
