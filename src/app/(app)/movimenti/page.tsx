@@ -279,7 +279,7 @@ export default async function Movements({ searchParams }: { searchParams: Promis
               <label className="field"><span className="flabel">{t('f_doc')}</span>
                 <select className="input" name="doc" defaultValue={f.doc}><option value="">{t('all')}</option>
                   <option value="si">{L('Con giustificativo', 'Avec justificatif')}</option><option value="no">{L('Senza giustificativo (motivo indicato)', 'Sans justificatif (motif indiqué)')}</option>
-                  <option value="manca">{L('Giustificativo mancante (spese senza file, esclusi addebiti di banca)', 'Justificatif manquant (dépenses sans fichier, hors frais bancaires)')}</option></select></label>
+                  <option value="manca">{L('Giustificativo mancante (spese ed entrate senza documento, esclusi addebiti di banca)', 'Justificatif manquant (dépenses et recettes sans document, hors frais bancaires)')}</option></select></label>
               {!isOp && <label className="field"><span className="flabel">{L('Dati', 'Données')}</span>
                 <select className="input" name="demo" defaultValue={f.demo}><option value="">{L('Reali e dimostrativi', 'Réelles et de démonstration')}</option>
                   <option value="no">{L('Solo reali', 'Seulement réelles')}</option><option value="si">{L('Solo dimostrativi (DEMO)', 'Seulement DEMO')}</option></select></label>}
