@@ -8,7 +8,8 @@ import pathlib, subprocess
 root = pathlib.Path(__file__).resolve().parent.parent
 brand, icons = root / 'public/brand', root / 'public/icons'
 GLOBE = (root / 'scripts/visio-globe.svgfrag').read_text().strip()
-DEEP, GREEN, CREAM, SAGE, YELLOW = '#183F34', '#198551', '#FFF8EC', '#CBDDB9', '#FFD559'
+# palette YouCount (8/12, proposta di Andrea): Slate, Pine, Sand, Mist, Amber
+DEEP, GREEN, CREAM, SAGE, YELLOW = '#2C3E50', '#6BAF9B', '#F3E9DC', '#DCE8E6', '#E6B64C'
 RECEIPT = 'M18 8 Q18 4 22 4 L78 4 Q82 4 82 8 L82 90 L75 84 L68 90 L61 84 L54 90 L47 84 L40 90 L33 84 L26 90 L18 84 Z'
 CHECK = 'M-6 0.5 L-1.5 5 L6.5 -4'
 
@@ -31,7 +32,7 @@ def svg(body, bg='', vb='0 0 100 100'):
 
 
 TIGHT = '6 1 88 92'          # la ricevuta occupa x 18-90 (con la spunta), y 4-90
-dark, light = mark(DEEP, '#FFFFFF', SAGE), mark(CREAM, GREEN, '#B9CDA6')
+dark, light = mark(DEEP, '#FFFFFF', SAGE), mark(CREAM, '#405A70', '#C9D6DE')
 (brand / 'youcount-mark.svg').write_text(svg(dark, vb=TIGHT))
 (brand / 'youcount-mark-light.svg').write_text(svg(light, vb=TIGHT))
 (brand / 'youcount-mark-small.svg').write_text(svg(mark(DEEP, '#FFFFFF', SAGE, True), vb=TIGHT))

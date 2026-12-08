@@ -4,7 +4,7 @@ import { THEMES, themeOf } from '@/lib/project-theme';
 // color (16/11): il colore del progetto nei grafici, così icona e grafici dicono la stessa cosa; il tipo resta nel disegno dell'icona.
 export function ProjectIcon({ p, size = 42, color }: { p: { name: string; kind?: string | null; theme?: string | null }; size?: number; color?: string }) {
   const t0 = THEMES[themeOf(p)];
-  const th = color ? { ...t0, bg: `color-mix(in srgb, ${color} 58%, #fff)`, fg: `color-mix(in srgb, ${color} 30%, #182620)` } : t0;
+  const th = color ? { ...t0, bg: `color-mix(in srgb, ${color} 58%, #fff)`, fg: `color-mix(in srgb, ${color} 30%, #1F2A36)` } : t0;
   return (
     <span className="pc-ic" aria-hidden="true" style={{ background: th.bg, width: size, height: size }}>
       <svg viewBox="0 0 24 24" width={Math.round(size * 0.52)} height={Math.round(size * 0.52)} fill="none" stroke={th.fg} strokeWidth="1.8"

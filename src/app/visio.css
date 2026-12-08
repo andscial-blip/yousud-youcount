@@ -1,70 +1,69 @@
 /* =============================================================================================
-   YouCount · identità VISIO (versione di prova, 8/12/2026).
-   Sostituisce i token di Cairn con la palette e i caratteri della nuova identità YouSud (Drive 08.1 Identità visiva):
-   verde #1AA35E / #198551, verde profondo #183F34, petrolio #14736C, arancio #ED6B26, giallo #FFD559, salvia #CBDDB9,
-   crema #FFF8EC, inchiostro #182620, grigio verde #5C6B62. Caratteri: Roboto (testi), Roboto Condensed (titoli e numeri).
-   Regola dei grafici: verde = entrate/incassato · arancio = uscite · petrolio = saldo/avanzo · salvia = previsto ·
-   giallo = ipotesi · rosso mattone solo per «oltre il limite». Niente viola, niente rosa, niente corsivi.
+   YouCount · palette propria (versione di prova, 8/12/2026, proposta di Andrea a partire dal logo di Cairn).
+   Slate #2C3E50 identità · Ocean #405A70 secondario · Pine #6BAF9B azioni positive · Mist #DCE8E6 superfici ·
+   Sand #F3E9DC fondo · Amber #E6B64C evidenze · Terracotta #D9805F categorie · Lavender #A99BE8 progetti.
+   Regola dei grafici: Ocean = entrate · Amber = uscite · Pine = saldo/avanzo · azzurro polvere = previsto ·
+   lavanda = ipotesi · rosso mattone solo per «oltre il limite». Caratteri: Roboto e Roboto Condensed. Niente corsivi.
    Caricato per ultimo (layout.tsx): basta togliere l'import per tornare allo stile precedente.
    ============================================================================================= */
 :root{
-  --slate:#183F34; --slate-2:#2C5A4C; --navy:#183F34; --mist:#CBDDB9;
-  --green:#198551; --green-soft:#14736C; --red:#B4381F; --amber:#182620; --amber-soft:#ED6B26; --cost:#183F34;
-  --vz-real:#198551; --vz-plan:#9CBF8A; --vz-hyp:#F2C230; --vz-sp:#ED6B26; --tax2:#F6C2A6; --cat-rose:#F2B08A; --cat-olive:#B9C47A;
-  --cyan:#14736C; --tax:#C8452B; --sky:#8CC7BF; --gold-d:#B98A00; --lilac:#14736C; --lilac-bg:#E3F1EE; --lilac-ink:#0F5A54;
-  --bg:#FFF8EC; --surface:#FFFFFF; --surface-2:#FBF4E6; --band:#F1EADA; --line:#E2DAC6; --line-2:#EEE7D6;
-  --fg:#182620; --muted:#55645B; --faint:#67756C;
-  --pink:#FBE7DF; --pink-fg:#9A3412; --ok-bg:#E5F2E1; --warn-bg:#FFF1C2; --on-slate:#FFFFFF;
+  --slate:#2C3E50; --slate-2:#405A70; --navy:#2C3E50; --mist:#DCE8E6;
+  --green:#3F8C77; --green-soft:#6BAF9B; --red:#B0452E; --amber:#1F2A36; --amber-soft:#E6B64C; --cost:#2C3E50;
+  --vz-real:#405A70; --vz-plan:#A9C3D6; --vz-hyp:#A99BE8; --vz-sp:#E6B64C; --tax2:#EBC6B4; --cat-rose:#E8A887; --cat-olive:#B7C47A;
+  --cyan:#405A70; --tax:#C4553A; --sky:#A9C3D6; --gold-d:#A9801F; --lilac:#8C7FD0; --lilac-bg:#EFECFB; --lilac-ink:#5A4EA6;
+  --bg:#F3E9DC; --surface:#FFFFFF; --surface-2:#FAF4EC; --band:#DCE8E6; --line:#E3D8C8; --line-2:#EDE5D9;
+  --fg:#1F2A36; --muted:#56626E; --faint:#66717C;
+  --pink:#F8E4DC; --pink-fg:#8E3A22; --ok-bg:#E2F0EB; --warn-bg:#FBF0D3; --on-slate:#FFFFFF;
   --f-ui:"Roboto Condensed","Roboto",system-ui,sans-serif;
   --f-body:"Roboto",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --c-mid:#7E9688; --c-soft:#A9BBAE; --c-pale:#CBDDB9; --c-faint:#E7EEDC; --c-sun-soft:#FFE08A; --c-green-soft:#9FD3B2;
-  --c-sky-soft:#A8D5CF; --c-blue:#14736C; --c-green-pale:#D7EBD0; --c-ink:#183F34;
-  --dn1:#198551; --dn2:#14736C; --dn3:#F2C230; --dn4:#ED6B26; --dn5:#C8452B; --dn6:#CBDDB9;
-  --amber-ink:#182620; --line-input:#8E9C90; --focus:#14736C;
-  --sh-1:0 1px 2px rgba(24,38,32,.05),0 1px 1px rgba(24,38,32,.03);
-  --sh-2:0 8px 24px rgba(24,38,32,.09),0 2px 6px rgba(24,38,32,.05);
+  --c-mid:#8597A8; --c-soft:#B2BFCB; --c-pale:#D3DEE6; --c-faint:#EDF1F3; --c-sun-soft:#F0D79A; --c-green-soft:#A8D3C6;
+  --c-sky-soft:#C9DAE6; --c-blue:#405A70; --c-green-pale:#DCEDE7; --c-ink:#2C3E50;
+  --dn1:#405A70; --dn2:#6BAF9B; --dn3:#E6B64C; --dn4:#A99BE8; --dn5:#C4553A; --dn6:#D3DEE6;
+  --amber-ink:#1F2A36; --line-input:#8D98A3; --focus:#405A70;
+  --sh-1:0 1px 2px rgba(31,42,54,.05),0 1px 1px rgba(31,42,54,.03);
+  --sh-2:0 8px 24px rgba(31,42,54,.09),0 2px 6px rgba(31,42,54,.05);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --slate:#12302A; --slate-2:#2C5A4C; --navy:#DDEBE1; --mist:#CBDDB9;
-  --green:#6FD39F; --green-soft:#4FB3A8; --red:#FF8A73; --amber:#FFD559; --amber-soft:#F08A4F; --cost:#CBDDB9;
-  --vz-real:#6FD39F; --vz-plan:#8FB57E; --vz-hyp:#FFD559; --vz-sp:#F08A4F; --tax2:#B9775A; --cat-rose:#D99A78; --cat-olive:#9AA65C;
-  --cyan:#6FC7BD; --tax:#F2917A; --sky:#6FB3AA; --gold-d:#FFD559; --lilac:#6FC7BD; --lilac-bg:#1C302C; --lilac-ink:#BFE6E0;
-  --bg:#0F1A16; --surface:#15221D; --surface-2:#1B2A24; --band:#22352D; --line:#2E4239; --line-2:#26372F;
-  --fg:#E9F0EA; --muted:#A9B9AE; --faint:#8E9F94;
-  --pink:#3A221B; --pink-fg:#FFAE96; --ok-bg:#173226; --warn-bg:#3A3115;
-  --c-mid:#7F9A8A; --c-soft:#5E7568; --c-pale:#3E5248; --c-faint:#2A3A32; --c-sun-soft:#B89A4E; --c-green-soft:#4F8F75;
-  --c-sky-soft:#4F8F88; --c-blue:#6FC7BD; --c-green-pale:#2C4A3D; --c-ink:#BFD9C8;
-  --dn1:#6FD39F; --dn2:#4FB3A8; --dn3:#FFD559; --dn4:#F08A4F; --dn5:#F2917A; --dn6:#3E5248; --amber-ink:#FFD559;
+  --slate:#16212D; --slate-2:#405A70; --navy:#DCE5EE; --mist:#DCE8E6;
+  --green:#8FCDB9; --green-soft:#6BAF9B; --red:#F09A82; --amber:#E6B64C; --amber-soft:#E6B64C; --cost:#D3DEE6;
+  --vz-real:#A9C3D6; --vz-plan:#7FA7C9; --vz-hyp:#B9AEEE; --vz-sp:#E6B64C; --tax2:#A8786A; --cat-rose:#C99078; --cat-olive:#9AA65C;
+  --cyan:#A9C3D6; --tax:#E8957A; --sky:#A9C3D6; --gold-d:#E6B64C; --lilac:#B9AEEE; --lilac-bg:#2B2840; --lilac-ink:#D8D0FA;
+  --bg:#1B2633; --surface:#223040; --surface-2:#283848; --band:#2F4052; --line:#3A4B5E; --line-2:#324355;
+  --fg:#EEF2F5; --muted:#AAB6C2; --faint:#8E9BA8;
+  --pink:#3A231E; --pink-fg:#F7B29E; --ok-bg:#1D3530; --warn-bg:#3A321C;
+  --c-mid:#7F93AE; --c-soft:#5E6F86; --c-pale:#3F4E63; --c-faint:#2C3746; --c-sun-soft:#A88E4A; --c-green-soft:#4F8F7D;
+  --c-sky-soft:#4F7FA8; --c-blue:#A9C3D6; --c-green-pale:#28433C; --c-ink:#BFD0E0;
+  --dn1:#A9C3D6; --dn2:#6BAF9B; --dn3:#E6B64C; --dn4:#B9AEEE; --dn5:#E8957A; --dn6:#3F4E63; --amber-ink:#E6B64C;
   --sh-1:none; --sh-2:0 8px 24px rgba(0,0,0,.4)}}
 :root[data-theme="dark"]{
-  --slate:#12302A; --slate-2:#2C5A4C; --navy:#DDEBE1; --mist:#CBDDB9;
-  --green:#6FD39F; --green-soft:#4FB3A8; --red:#FF8A73; --amber:#FFD559; --amber-soft:#F08A4F; --cost:#CBDDB9;
-  --vz-real:#6FD39F; --vz-plan:#8FB57E; --vz-hyp:#FFD559; --vz-sp:#F08A4F; --tax2:#B9775A; --cat-rose:#D99A78; --cat-olive:#9AA65C;
-  --cyan:#6FC7BD; --tax:#F2917A; --sky:#6FB3AA; --gold-d:#FFD559; --lilac:#6FC7BD; --lilac-bg:#1C302C; --lilac-ink:#BFE6E0;
-  --bg:#0F1A16; --surface:#15221D; --surface-2:#1B2A24; --band:#22352D; --line:#2E4239; --line-2:#26372F;
-  --fg:#E9F0EA; --muted:#A9B9AE; --faint:#8E9F94;
-  --pink:#3A221B; --pink-fg:#FFAE96; --ok-bg:#173226; --warn-bg:#3A3115;
-  --c-mid:#7F9A8A; --c-soft:#5E7568; --c-pale:#3E5248; --c-faint:#2A3A32; --c-sun-soft:#B89A4E; --c-green-soft:#4F8F75;
-  --c-sky-soft:#4F8F88; --c-blue:#6FC7BD; --c-green-pale:#2C4A3D; --c-ink:#BFD9C8;
-  --dn1:#6FD39F; --dn2:#4FB3A8; --dn3:#FFD559; --dn4:#F08A4F; --dn5:#F2917A; --dn6:#3E5248; --amber-ink:#FFD559;
+  --slate:#16212D; --slate-2:#405A70; --navy:#DCE5EE; --mist:#DCE8E6;
+  --green:#8FCDB9; --green-soft:#6BAF9B; --red:#F09A82; --amber:#E6B64C; --amber-soft:#E6B64C; --cost:#D3DEE6;
+  --vz-real:#A9C3D6; --vz-plan:#7FA7C9; --vz-hyp:#B9AEEE; --vz-sp:#E6B64C; --tax2:#A8786A; --cat-rose:#C99078; --cat-olive:#9AA65C;
+  --cyan:#A9C3D6; --tax:#E8957A; --sky:#A9C3D6; --gold-d:#E6B64C; --lilac:#B9AEEE; --lilac-bg:#2B2840; --lilac-ink:#D8D0FA;
+  --bg:#1B2633; --surface:#223040; --surface-2:#283848; --band:#2F4052; --line:#3A4B5E; --line-2:#324355;
+  --fg:#EEF2F5; --muted:#AAB6C2; --faint:#8E9BA8;
+  --pink:#3A231E; --pink-fg:#F7B29E; --ok-bg:#1D3530; --warn-bg:#3A321C;
+  --c-mid:#7F93AE; --c-soft:#5E6F86; --c-pale:#3F4E63; --c-faint:#2C3746; --c-sun-soft:#A88E4A; --c-green-soft:#4F8F7D;
+  --c-sky-soft:#4F7FA8; --c-blue:#A9C3D6; --c-green-pale:#28433C; --c-ink:#BFD0E0;
+  --dn1:#A9C3D6; --dn2:#6BAF9B; --dn3:#E6B64C; --dn4:#B9AEEE; --dn5:#E8957A; --dn6:#3F4E63; --amber-ink:#E6B64C;
   --sh-1:none; --sh-2:0 8px 24px rgba(0,0,0,.4)}
 
-/* regola dei grafici con la nuova palette */
-:root{ --c-in: var(--vz-real); --c-out: var(--vz-sp); --c-budget: var(--c-pale); --c-over: var(--tax); --c-net: var(--green-soft); }
+/* regola dei grafici */
+:root{ --c-in: var(--vz-real); --c-out: var(--vz-sp); --c-budget: var(--vz-plan); --c-over: var(--tax); --c-net: var(--green-soft); }
 
-/* importi delle uscite scritti in arancio: tono più scuro, leggibile sul bianco (contrasto 4,6:1) */
-:root{ --out-ink:#B5480F }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){ --out-ink:#F5A06E }}
-:root[data-theme="dark"]{ --out-ink:#F5A06E }
+/* importi delle uscite scritti in ambra: tono più scuro, leggibile sul bianco */
+:root{ --out-ink:#8A6516 }
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){ --out-ink:#E6B64C }}
+:root[data-theme="dark"]{ --out-ink:#E6B64C }
 
-/* marchio: «YOU» verde YouSud, «COUNT» verde profondo, Roboto Condensed come nel logo orizzontale */
+/* marchio: «YOU» Pine, «COUNT» Slate, Roboto Condensed */
 .yc-wm { font-family: var(--f-ui); font-weight: 700; letter-spacing: .1em; margin-right: -.1em; }
-.wm-you { color: #1AA35E; }
+.wm-you { color: #3F8C77; }
 .wm-count { color: var(--navy); }
-.side-brand .wm-you { color: #FFD559; }
+.side-brand .wm-you { color: #6BAF9B; }
 .side-brand .wm-count { color: #FFFFFF; }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .wm-you { color: #6FD39F; }}
-:root[data-theme="dark"] .wm-you { color: #6FD39F; }
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .wm-you { color: #8FCDB9; }}
+:root[data-theme="dark"] .wm-you { color: #8FCDB9; }
 
 /* logo: variante chiara solo in tema scuro */
 .logo.lg-d { display: none; }
@@ -75,18 +74,17 @@
   :root:not([data-theme="light"]) .logo.lg-d { display: block; }
 }
 
+/* tavolozze secondarie (progetti, importanza delle scadenze, passi degli anticipi) */
+:root { --pp1: #A99BE8; --pp2: #7FA7C9; --pp3: #E6B64C; --pp4: #6BAF9B; --pp5: #D9805F; --pp6: #B7C47A; --pp7: #E8A887; --pp8: #405A70;
+  --st1: #A9C3D6; --st2: #A99BE8; --st3: #E6B64C; --st4: #D9805F; --st5: #6BAF9B;
+  --imp-c: #C4553A; --imp-a: #D9805F; --imp-n: #8597A8; --imp-p: #C9DAE6; --imp-f: #A8D3C6;
+  --pb1: #405A70; --pb2: #E4EBF1; --pg1: #6BAF9B; --pg2: #E2F0EB; }
+.cc-row.on { background: color-mix(in srgb, #6BAF9B 12%, transparent); }
+.pr-spark i { background: #D3DEE6; }
+.g-tb i { background: #2C3E50; }
 
-/* tavolozze secondarie senza viola e rosa (progetti, importanza delle scadenze, passi degli anticipi) */
-:root { --pp1: #14736C; --pp2: #3AA8C5; --pp3: #F2C230; --pp4: #9CC3E0; --pp5: #C8452B; --pp6: #B9C47A; --pp7: #D9C08A; --pp8: #2F6E9B;
-  --st1: #9CC3E0; --st2: #8CC7BF; --st3: #F2C230; --st4: #ED6B26; --st5: #198551;
-  --imp-c: #C8452B; --imp-a: #ED6B26; --imp-n: #7E9688; --imp-p: #A8D5CF; --imp-f: #C6E5CF;
-  --pb1: #2F6E9B; --pb2: #E4EEF5; --pg1: #198551; --pg2: #DDF0E3; }
-.cc-row.on { background: color-mix(in srgb, #14736C 10%, transparent); }
-.pr-spark i { background: #CBDDB9; }
-.g-tb i { background: #183F34; }
-
-/* tema scuro: campi con bordo verde-grigio; pulsante principale in salvia (come prima il «mist») anche col tema automatico */
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --line-input: #5E7568; } }
-:root[data-theme="dark"] { --line-input: #5E7568; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.primary, :root:not([data-theme="light"]) .btn.dark { background: #CBDDB9; border-color: #CBDDB9; color: #12302A; } }
-:root[data-theme="dark"] .btn.primary, :root[data-theme="dark"] .btn.dark { background: #CBDDB9; border-color: #CBDDB9; color: #12302A; }
+/* tema scuro: campi e pulsante principale */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --line-input: #5E6F86; } }
+:root[data-theme="dark"] { --line-input: #5E6F86; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.primary, :root:not([data-theme="light"]) .btn.dark { background: #DCE8E6; border-color: #DCE8E6; color: #16212D; } }
+:root[data-theme="dark"] .btn.primary, :root[data-theme="dark"] .btn.dark { background: #DCE8E6; border-color: #DCE8E6; color: #16212D; }

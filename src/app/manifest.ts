@@ -11,8 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     display: 'standalone',
     orientation: 'portrait',
     // gli stessi colori dell'app (layout.tsx), così l'avvio non cambia colore
-    background_color: '#FFF8EC',
-    theme_color: '#FFF8EC',
+    background_color: '#F3E9DC',
+    theme_color: '#F3E9DC',
     icons: [
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

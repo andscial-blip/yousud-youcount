@@ -2,7 +2,7 @@
 // Tinte senza significato (16/11): ardesia, salvia, oliva, rosa, prugna, petrolio, acciaio, nebbia; mai corallo, giallo, verde acqua, blu, cielo o lilla, che indicano sforamenti, uscite, saldo, previsto, Italia e Madagascar.
 // Se il tipo non è impostato si deduce dal nome; la struttura ha sempre l'edificio.
 export const THEMES = {
-  structure: { it: 'Struttura', fr: 'Structure', bg: '#E7EEDC', fg: '#183F34', d: '<path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/>' },
+  structure: { it: 'Struttura', fr: 'Structure', bg: '#DCE8E6', fg: '#2C3E50', d: '<path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/>' },
   school: { it: 'Scuola', fr: 'École', bg: '#EAF1E8', fg: '#47664A', d: '<path d="M4 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4zM20 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/>' },
   sport: { it: 'Sport', fr: 'Sport', bg: '#EEF2DC', fg: '#56632A', d: '<circle cx="12" cy="12" r="9"/><path d="M12 3a14 14 0 0 1 0 18M3 12h18M5.6 5.6c3.6 2.4 9.2 2.4 12.8 0M5.6 18.4c3.6-2.4 9.2-2.4 12.8 0"/>' },
   food: { it: 'Alimentazione', fr: 'Alimentation', bg: '#FBEFD6', fg: '#7A5410', d: '<path d="M4 11h16a8 8 0 0 1-16 0zM8 4v3M12 3v4M16 4v3"/>' },

@@ -6,22 +6,22 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 // Progetti: dodici tinte fredde e rosate (nessun giallo, ocra o oliva, che restano alle uscite); nessun doppione fino a dodici progetti.
 // 20/11 (nono giro): tinte tenui scelte per restare distinte anche con il daltonismo rosso-verde (min ΔE 10,6 normale, 6,4 deuteranopia; prima 8,2 e 1,5)
 // identità VISIO (8/12): niente viola né rosa; tinte fredde e terrose lontane dal verde delle entrate e dall'arancio delle uscite
-export const ITEM_PAL = ['#14736C', '#3AA8C5', '#2F6E9B', '#8A9A3B', '#8CC7BF', '#1F3A5F', '#D9C08A', '#6E8F6A', '#5B8E8A', '#9CC3E0', '#B7C97A', '#4E6E8E'];   // giro 12: i primi 10 scelti per distanza (ΔE ≥ 12,6, deuteranopia ≥ 9), tenui, niente oliva scura né marrone
+export const ITEM_PAL = ['#A99BE8', '#7FA7C9', '#D9805F', '#B7C47A', '#8C7FD0', '#5F87A8', '#E8A887', '#C3B6F0', '#9CC5C0', '#6F62B8', '#E3C089', '#B8664A'];   // palette YouCount (8/12): lavanda per i progetti, con tinte secondarie   // giro 12: i primi 10 scelti per distanza (ΔE ≥ 12,6, deuteranopia ≥ 9), tenui, niente oliva scura né marrone
 export const PAL = ITEM_PAL;
 // tavolozza dei progetti prima dell'identità VISIO: serve a tradurre i colori già salvati
 const OLD_ITEM_PAL = ['#8A739D', '#1D7954', '#DCB4E6', '#8FD3DC', '#5A64B4', '#3AA8C5', '#829678', '#427B78', '#2279A5', '#A8C078', '#4A9D9F', '#6B5B95'];
 // lilla e rosa salvati fuori tavolozza (es. #CAC0F0): non si usano più, il progetto prende il colore per posizione
-const RETIRED = new Set(['#CAC0F0', '#D2B9FF', '#E3A6C2', '#A596E6']);
+const RETIRED = new Set(['#E3A6C2']);
 // Gruppi di spesa (01…09): la famiglia del giallo delle uscite, dall'ocra al crema; codici vicini lontani di chiarezza.
 // gruppi di spesa: gialli e albicocca alternati a toni salvia, ben distinti tra loro e dai progetti (freddi e rosati)
 // due famiglie alternate (gialli-albicocca e salvia): distanza minima ΔE 9 (prima 6), nessun colore uguale alle uscite (20/11)
 // 21/11 (undicesimo giro): senza senape, terracotta e crema invisibile; gialli, albicocca e salvia tenui, min ΔE 8,3 tra gruppi
-export const EXPENSE_SHADES = ['#ED6B26', '#F7C59A', '#E8A33D', '#F2DFA6', '#C9844A', '#F59E5B', '#D8C3A0', '#F2C230', '#E9B98A'];   // VISIO: famiglia dell'arancio delle uscite
-export const REST = '#E7EEDC';
-export const INCOME_SHADES = ['#198551', '#4FA676', '#8CC9A3', '#C6E5CF'];   // VISIO: entrate nel verde YouSud   // entrate: blu notte e suoi grigi   // «Altri», più chiaro di ogni tinta
+export const EXPENSE_SHADES = ['#D9805F', '#E6B64C', '#EBC6B4', '#F0D79A', '#B8664A', '#E8A887', '#C99A3A', '#F4DFCF', '#D9B26A'];   // palette YouCount: terracotta e ambra per le categorie
+export const REST = '#E6ECEE';
+export const INCOME_SHADES = ['#405A70', '#2C3E50', '#7F94A8', '#BFCBD6'];   // entrate: Ocean e Slate   // entrate: blu notte e suoi grigi   // «Altri», più chiaro di ogni tinta
 
 // conti: sfumature del colore del paese (Italia cielo, Madagascar lilla), così il colore dice sempre il paese
-export const COUNTRY_SHADES = { IT: ['#8FAFD6', '#C3D6EF', '#4F6F9A', '#6F90BE', '#36557F'], MG: ['#14736C', '#8CC7BF', '#0F5A54', '#5FA9A0', '#BFE3DD'] } as const;   // sfumature tenui, nessuna satura
+export const COUNTRY_SHADES = { IT: ['#7FA7C9', '#C9DAE6', '#405A70', '#A9C3D6', '#5F87A8'], MG: ['#6BAF9B', '#A8D3C6', '#3F8C77', '#8FC2B3', '#C8E3DA'] } as const;   // sfumature tenui, nessuna satura
 
 /** Colore di un gruppo di voci dal suo codice: 01…09 e E1…E4 hanno ciascuno il suo, uguale ovunque. */
 export function groupColor(code: string): string | null {
