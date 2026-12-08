@@ -40,7 +40,7 @@ export default async function Movements({ searchParams }: { searchParams: Promis
     cp: isId(sp.cp ?? '') ? sp.cp! : '', pm: isId(sp.metodo ?? '') ? sp.metodo! : '',
     from: isDate(sp.dal ?? '') ? sp.dal! : '', to: isDate(sp.al ?? '') ? sp.al! : '',
     tipo: ['income', 'expense', 'transfer'].includes(sp.tipo ?? '') ? sp.tipo! : '',
-    cur: ['EUR', 'MGA'].includes(sp.valuta ?? '') ? sp.valuta! : '', doc: ['si', 'no'].includes(sp.doc ?? '') ? sp.doc! : '',
+    cur: ['EUR', 'MGA'].includes(sp.valuta ?? '') ? sp.valuta! : '', doc: ['si', 'no', 'manca'].includes(sp.doc ?? '') ? sp.doc! : '',
     demo: ['si', 'no'].includes(sp.demo ?? '') ? sp.demo! : '',
   };
   // l'operatore vede per prima cosa i propri movimenti; «Tutti» mostra anche quelli dei progetti assegnati (revisione operatore, 16/11)
@@ -96,6 +96,8 @@ export default async function Movements({ searchParams }: { searchParams: Promis
     // «senza giustificativo»: storni e movimenti stornati restano fuori (come nel conteggio del cruscotto), salvo che si chiedano proprio gli storni
     if (f.doc === 'no') { q = q.not('no_doc_reason', 'is', null); if (stato !== 'storni') q = q.is('reverses_id', null).not('id', 'in', `(${revIds.join(',') || '00000000-0000-0000-0000-000000000000'})`); }
     if (f.doc === 'si') q = q.is('no_doc_reason', null).neq('kind', 'transfer');
+    // «Giustificativo mancante» (08/12): spese senza file allegato, esclusi gli addebiti di banca e piattaforme (campo calcolato doc_missing)
+    if (f.doc === 'manca') q = q.eq('doc_missing', true);
     if (f.demo) q = q.eq('demo', f.demo === 'si');
     if (mine) q = q.eq('created_by', me!.id);
     else if (isOp) q = q.or(`created_by.eq.${me!.id},and(account_id.in.(${opAcc.join(',') || '00000000-0000-0000-0000-000000000000'}),or(to_account_id.is.null,to_account_id.in.(${opAcc.join(',') || '00000000-0000-0000-0000-000000000000'})),or(category_id.is.null,category_id.not.in.(${hrCats.join(',') || '00000000-0000-0000-0000-000000000000'})))`);
@@ -247,6 +249,7 @@ export default async function Movements({ searchParams }: { searchParams: Promis
           quick={<>
             {periods.map(([l, a, b]) => <Link key={l} href={href({ dal: a, al: b })} scroll={false} aria-current={f.from === a && f.to === b ? 'true' : undefined}>{l}</Link>)}
             <Link href={href({ stato: 'recorded' })} scroll={false} aria-current={stato === 'recorded' ? 'true' : undefined}>{L('Da verificare', 'À vérifier')}</Link>
+            <Link href={href({ doc: 'manca' })} scroll={false} aria-current={f.doc === 'manca' ? 'true' : undefined}>{L('Giustificativo mancante', 'Justificatif manquant')}</Link>
             <Link href={href({ doc: 'no' })} scroll={false} aria-current={f.doc === 'no' ? 'true' : undefined}>{L('Motivo dichiarato', 'Motif déclaré')}</Link>
           </>}>
               <label className="field"><span className="flabel">{L('Stato', 'Statut')}</span>
@@ -275,7 +278,8 @@ export default async function Movements({ searchParams }: { searchParams: Promis
                 <select className="input" name="valuta" defaultValue={f.cur}><option value="">{t('all')}</option><option>EUR</option><option>MGA</option></select></label>
               <label className="field"><span className="flabel">{t('f_doc')}</span>
                 <select className="input" name="doc" defaultValue={f.doc}><option value="">{t('all')}</option>
-                  <option value="si">{L('Con giustificativo', 'Avec justificatif')}</option><option value="no">{L('Senza giustificativo (motivo indicato)', 'Sans justificatif (motif indiqué)')}</option></select></label>
+                  <option value="si">{L('Con giustificativo', 'Avec justificatif')}</option><option value="no">{L('Senza giustificativo (motivo indicato)', 'Sans justificatif (motif indiqué)')}</option>
+                  <option value="manca">{L('Giustificativo mancante (spese senza file, esclusi addebiti di banca)', 'Justificatif manquant (dépenses sans fichier, hors frais bancaires)')}</option></select></label>
               {!isOp && <label className="field"><span className="flabel">{L('Dati', 'Données')}</span>
                 <select className="input" name="demo" defaultValue={f.demo}><option value="">{L('Reali e dimostrativi', 'Réelles et de démonstration')}</option>
                   <option value="no">{L('Solo reali', 'Seulement réelles')}</option><option value="si">{L('Solo dimostrativi (DEMO)', 'Seulement DEMO')}</option></select></label>}

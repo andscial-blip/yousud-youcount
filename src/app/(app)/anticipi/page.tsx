@@ -123,6 +123,10 @@ export default async function Advances({ searchParams }: { searchParams: Promise
   }).filter((h) => Number.isFinite(h.balance) && h.balance > 0);
   const href = (q: Record<string, string | undefined>) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries(q)) if (v) u.set(k, v); const s = u.toString(); return `/anticipi${s ? `?${s}` : ''}`; };
 
+  // negativo «coperto» (08/12): la stessa persona ha un altro conto di anticipo (es. EUR) con soldi dentro → mancano i
+  // cambi/prelievi verso questo conto, non è denaro anticipato di tasca propria da rimborsare
+  const covered = (r: S) => Number(r.balance) < 0 && rows.some((o) => o.account_id !== r.account_id && o.active && Number(o.balance) > 0
+    && (o.holder ?? '').trim().toLowerCase() === (r.holder ?? '').trim().toLowerCase());
   // ── portafoglio aperto ──
   const W = persona ? rows.find((r) => r.account_id === persona) ?? null : null;
   // progetto della richiesta in corso di questa persona: si riporta nelle ricevute
@@ -289,9 +293,9 @@ export default async function Advances({ searchParams }: { searchParams: Promise
                     <Link href={href({ persona: w.account_id })} scroll={false} className={w.account_id === persona ? 'sel' : ''}>
                       <span className={`pst ${st}`} title={stTxt} role="img" aria-label={stTxt}><CIcon name="user" size={17} /></span>
                       <span className="aw-n"><b>{accName(w)}</b><small className="muted">{late ? <span className="neg">{LL(`ricevute in ritardo dal ${date(late.report_by)}`, `reçus en retard depuis le ${date(late.report_by)}`)}</span>
-                        : due ? LL(`ricevute entro il ${date(due)}`, `reçus avant le ${date(due)}`) : bal < 0 ? LL('da rimborsare alla persona', 'à rembourser à la personne') : LL('nessuna scadenza', 'aucune échéance')}
+                        : due ? LL(`ricevute entro il ${date(due)}`, `reçus avant le ${date(due)}`) : bal < 0 ? (covered(w) ? LL('prelievi o cambi da registrare', 'retraits ou changes à enregistrer') : LL('da rimborsare alla persona', 'à rembourser à la personne')) : LL('nessuna scadenza', 'aucune échéance')}
                         {w.spent_no_doc > 0 ? ` · ${LL(`${w.spent_no_doc} senza ricevuta`, `${w.spent_no_doc} sans reçu`)}` : ''}{pend ? ` · ${pend === 1 ? LL('1 richiesta in corso', '1 demande en cours') : LL(`${pend} richieste in corso`, `${pend} demandes en cours`)}` : ''}</small></span>
-                      <span className={`aw-b num ${bal < 0 ? 'neg' : ''}`}>{w.currency !== 'EUR' && fxNow > 0 ? money(bal / fxNow, 'EUR', lang) : money(bal, w.currency, lang)}<small>{w.currency !== 'EUR' && fxNow > 0 ? `${money(bal, w.currency, lang)} · ` : ''}{bal < 0 ? LL('anticipato dalla persona', 'avancé par la personne') : LL('in mano', 'en main')}</small></span>
+                      <span className={`aw-b num ${bal < 0 && !covered(w) ? 'neg' : ''}`}>{w.currency !== 'EUR' && fxNow > 0 ? money(bal / fxNow, 'EUR', lang) : money(bal, w.currency, lang)}<small>{w.currency !== 'EUR' && fxNow > 0 ? `${money(bal, w.currency, lang)} · ` : ''}{bal < 0 ? (covered(w) ? LL('spese da coprire con l’altro conto', 'dépenses à couvrir par l’autre compte') : LL('anticipato dalla persona', 'avancé par la personne')) : LL('in mano', 'en main')}</small></span>
                     </Link>
                   </li>
                 );
@@ -377,8 +381,8 @@ export default async function Advances({ searchParams }: { searchParams: Promise
               {okText && <div className="note ok" role="status" style={{ marginBottom: 10 }}>{okText}</div>}
               {errText && <div className="note err" style={{ marginBottom: 10 }}>{errText}</div>}
               <div className="aw-top">
-                <span className="muted">{wBal < 0 ? LL('Anticipato dalla persona, da rimborsare', 'Avancé par la personne, à rembourser') : LL('In mano', 'En main')}</span>
-                <b className={`num ${wBal < 0 ? 'neg' : ''}`}>{money(Math.abs(wBal), wCur, lang)}</b>
+                <span className="muted">{wBal < 0 ? (W && covered(W) ? LL('Spese oltre i cambi registrati: mancano prelievi o cambi dall’altro conto', 'Dépenses au-delà des changes enregistrés : il manque des retraits ou changes depuis l’autre compte') : LL('Anticipato dalla persona, da rimborsare', 'Avancé par la personne, à rembourser')) : LL('In mano', 'En main')}</span>
+                <b className={`num ${wBal < 0 && !(W && covered(W)) ? 'neg' : ''}`}>{money(Math.abs(wBal), wCur, lang)}</b>
                 {W && <small className="muted">{LL('consegnato', 'remis')} {money(W.given, wCur, lang)} · {LL('speso', 'dépensé')} {money(W.spent, wCur, lang)} · {LL('restituito', 'restitué')} {money(W.returned, wCur, lang)}</small>}
               </div>
               <div className="aw-btns">
