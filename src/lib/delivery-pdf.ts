@@ -1,5 +1,6 @@
 import 'server-only';
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib';
+import { orgHeaderLines, type Org } from './doc-model';
 
 // Ricevuta di consegna di contanti firmata sul telefono o sul computer: testo della dichiarazione, le due firme
 // (chi riceve, chi consegna) come immagini, data e ora della firma. Font standard del PDF (Helvetica, WinAnsi).
@@ -21,7 +22,7 @@ function wrap(font: PDFFont, size: number, text: string, width: number) {
 }
 
 export type DeliveryPdf = {
-  org: string; title: string; paragraphs: string[]; rows: [string, string][];
+  org: string; orgInfo?: Org; title: string; paragraphs: string[]; rows: [string, string][];
   receiver: { label: string; name: string; png: Uint8Array }; giver: { label: string; name: string; png: Uint8Array };
   footer: string;
 };
@@ -39,7 +40,26 @@ export async function renderDeliveryPdf(d: DeliveryPdf): Promise<Uint8Array> {
     for (const l of wrap(font, size, clean(font, text), o.w ?? W)) { page.drawText(l, { x: o.x ?? M, y: y - size, size, font, color: o.color ?? ink }); y -= size * 1.5; }
     y -= o.gap ?? 0;
   };
-  put(d.org, { size: 10, color: soft, gap: 6 });
+  // 8/12: intestazione completa come negli altri documenti (logo a destra, nome, sede e C.F., RUNTS, contatti)
+  const o = d.orgInfo;
+  if (o) {
+    let logoW = 0, logoH = 0;
+    if (o.logo) {
+      try {
+        const bytes = Uint8Array.from(atob(o.logo.data), (c) => c.charCodeAt(0));
+        const img = o.logo.mime === 'image/png' ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
+        const k = Math.min(130 / img.width, 48 / img.height, 1);
+        logoW = img.width * k + 16; logoH = img.height * k;
+        page.drawImage(img, { x: M + W - img.width * k, y: y - logoH + 2, width: img.width * k, height: logoH });
+      } catch { logoW = 0; logoH = 0; }
+    }
+    const top = y;
+    put(o.name, { size: 14, font: bold, w: W - logoW });
+    for (const l of orgHeaderLines(o)) put(l, { size: 9, color: soft, w: W - logoW });
+    y = Math.min(y, top - logoH) - 6;
+    page.drawLine({ start: { x: M, y }, end: { x: M + W, y }, thickness: 0.6, color: rule });
+    y -= 18;
+  } else put(d.org, { size: 10, color: soft, gap: 6 });
   put(d.title, { size: 18, font: bold, gap: 12 });
   for (const p of d.paragraphs) put(p, { gap: 8 });
   y -= 4;

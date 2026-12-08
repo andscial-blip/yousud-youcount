@@ -16,7 +16,7 @@ export type Block =
   | { k: 'totals'; rows: [string, Cell, boolean?][] }
   | { k: 'sig'; labels: [string, string] };
 export type Model = { title: string; number: string | null; meta: [string, string][]; blocks: Block[]; org: Org; draftLabel: string; placeDate: string;
-  orgLine: string; footer: string; fxNote: string | null };
+  orgLines: string[]; footer: string; fxNote: string | null };
 
 export const DOC_TYPES: Record<Exclude<DocType, 'AUT'>, { it: string; fr: string; what: [string, string] }> = {
   RIC: { it: 'Ricevuta', fr: 'Reçu', what: ['Per donazioni, quote associative e contributi incassati.', 'Pour dons, cotisations et contributions encaissés.'] },
@@ -61,6 +61,13 @@ export const docFx = (d: Pick<DocData, 'fx' | 'data' | 'currency' | 'amount' | '
   if (d.currency === 'MGA' && num(d.amount_eur) > 0 && num(d.amount) > 0) return num(d.amount) / num(d.amount_eur);
   return 0;
 };
+
+// Intestazione completa dell'ente (8/12): sede e codice fiscale, iscrizione al RUNTS, contatti. Righe vuote omesse.
+export const orgHeaderLines = (org: Org) => [
+  [org.address, org.tax_id ? `C.F.\u00a0${org.tax_id}` : null].filter(Boolean).join(' · '),
+  org.runts ?? '',
+  [org.email, org.phone?.replace(/ /g, '\u00a0'), org.web].filter(Boolean).join(' · '),
+].filter((l) => l.trim());
 
 export type NotLine = { d: string; q: number; p: number };
 export type NrsLine = { date: string; d: string; amt: number; doc: boolean };
@@ -248,9 +255,9 @@ export function buildModel(d: DocData, org: Org): Model {
   const meta: [string, string][] = [[J('N.', 'N°'), d.number ?? J('BOZZA', 'BROUILLON')], [J('Data', 'Date'), date(d.doc_date)]];
   if (d.movement_ref) meta.push([J('Rif. movimento', 'Réf. mouvement'), d.movement_ref]);
   if (d.project_name && d.type !== 'ASP') { const fr = prjName(d.project_name, 'fr'); meta.push([J('Progetto', 'Projet'), d.lang === 'fr' ? fr : d.lang === 'both' && fr !== d.project_name ? `${d.project_name} / ${fr}` : d.project_name]); }   // N-6
-  const orgLine = [org.address, org.tax_id ? `C.F.\u00a0${org.tax_id}` : null].filter(Boolean).join(' · ');
-  const footer = [org.runts, org.email, org.phone?.replace(/ /g, '\u00a0'), org.web].filter(Boolean).join(' · ');
+  const orgLines = orgHeaderLines(org);
+  const footer = '';   // 8/12: tutti i dati dell'ente stanno nell'intestazione, il piede ha solo numero e pagina
   const fxNote = fx && !(d.type === 'DIC' && (!Number(d.amount) || x.tpl === 'adv' || x.tpl === 'fx')) ? J(`Cambio applicato: 1\u00a0€ = ${fxRate(fx, 'it')}`, `Taux appliqué\u00a0: 1\u00a0€ = ${fxRate(fx, 'fr')}`) : null;
   return { title, number: d.number, meta, blocks, org, draftLabel: J('BOZZA – non valida', 'BROUILLON – non valable'), placeDate: J('Luogo e data:', 'Lieu et date\u00a0:'),
-    orgLine, footer, fxNote };
+    orgLines, footer, fxNote };
 }

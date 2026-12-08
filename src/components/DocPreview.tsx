@@ -14,7 +14,7 @@ export function DocPreview({ md }: { md: Model }) {
         {/* eslint-disable-next-line @next/next/no-img-element -- immagine incorporata (data URL) */}
         {md.org.logo && <img className="dp-logo" src={`data:${md.org.logo.mime};base64,${md.org.logo.data}`} alt="" />}
         <b className="dp-org">{md.org.name}</b>
-        {md.orgLine && <small>{md.orgLine}</small>}
+        {md.orgLines.map((l) => <small key={l}>{l}</small>)}
       </header>
       <h3>{md.title}</h3>
       <p className="dp-meta">{md.meta.map(([k, v]) => `${k} ${v}`).join('  ·  ')}</p>

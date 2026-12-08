@@ -54,13 +54,13 @@ export async function renderPdf(md: Model): Promise<Uint8Array> {
       logoW = w + 16;
       const top = y;
       put(md.org.name, { size: 14, font: bold, w: W - logoW });
-      if (md.orgLine) put(md.orgLine, { size: 9, color: soft, w: W - logoW });
+      for (const l of md.orgLines) put(l, { size: 9, color: soft, w: W - logoW });
       y = Math.min(y, top - h);
     } catch { logoW = 0; }
   }
   if (!logoW) {
     put(md.org.name, { size: 14, font: bold });
-    if (md.orgLine) put(md.orgLine, { size: 9, color: soft });
+    for (const l of md.orgLines) put(l, { size: 9, color: soft });
   }
   y -= 6; hr();
   put(md.title.toUpperCase(), { size: 13, font: bold, gap: 4 });

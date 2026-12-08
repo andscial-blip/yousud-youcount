@@ -188,11 +188,12 @@ export async function signDelivery(id: string, receiverPng: string, giverPng: st
     .eq('id', id).maybeSingle<{ id: string; status: string; amount: string; authorized_amount: string | null; currency: string; purpose: string; delivered_at: string | null;
       report_by: string; project_id: string | null; accounts: { holder: string | null; name_it: string } | null }>();
   if (!r || !r.delivered_at) return { ok: false, error: lang === 'fr' ? 'Il faut d’abord enregistrer la remise.' : 'Prima si registra la consegna.' };
-  const [{ data: org }, { data: prj }] = await Promise.all([
-    supabase.from('settings').select('value').eq('key', 'org_details').maybeSingle(),
+  const { loadOrg } = await import('@/lib/org');
+  const [orgInfo, { data: prj }] = await Promise.all([
+    loadOrg(supabase),
     r.project_id ? supabase.from('projects').select('name').eq('id', r.project_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
-  const ente = ((org?.value ?? {}) as { legal_name?: string }).legal_name || 'YouSud ODV';
+  const ente = orgInfo.name;
   const holder = r.accounts?.holder || r.accounts?.name_it || '–';
   const L = (it: string, fr: string) => (lang === 'fr' ? fr : it);
   const amt = money(Number(r.authorized_amount ?? r.amount), r.currency, lang);
@@ -200,7 +201,7 @@ export async function signDelivery(id: string, receiverPng: string, giverPng: st
   const stamp = now.toLocaleString(lang === 'fr' ? 'fr-FR' : 'it-IT', { timeZone: 'Indian/Antananarivo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const gName = giverName.trim().slice(0, 120) || me.full_name;
   const bytes = await renderDeliveryPdf({
-    org: ente, title: L('Ricevuta di consegna di contanti', 'Reçu de remise d’espèces'),
+    org: ente, orgInfo, title: L('Ricevuta di consegna di contanti', 'Reçu de remise d’espèces'),
     paragraphs: [
       L(`Il/la sottoscritto/a ${holder} dichiara di aver ricevuto in contanti da ${ente} la somma di ${amt} il ${date(r.delivered_at)}, per: ${r.purpose}${prj?.name ? ` (${prj.name})` : ''}.`,
         `Je soussigné(e) ${holder} déclare avoir reçu en espèces de ${ente} la somme de ${amt} le ${date(r.delivered_at)}, pour : ${r.purpose}${prj?.name ? ` (${prj.name})` : ''}.`),
