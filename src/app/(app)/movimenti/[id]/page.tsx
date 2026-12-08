@@ -23,7 +23,7 @@ type M = { demo?: boolean;
   created_by: string; created_at: string; recorded_by: string | null; recorded_at: string | null;
   verified_by: string | null; verified_at: string | null;
   paid_by: string | null; reimb_status: 'due' | 'paid' | null; reimbursed_at: string | null; reimbursed_by: string | null;
-  account: (N & { location: string; kind: string; holder: string | null }) | null; to_account: (N & { currency: string }) | null; category: (N & { code: string }) | null;
+  account: (N & { location: string; kind: string; holder: string | null }) | null; to_account: (N & { currency: string; kind: string }) | null; category: (N & { code: string }) | null;
   project: { name: string } | null; grant: { id: string; title: string } | null; counterparty: { name: string } | null; method: N;
 };
 type H = { at: string; action: string; actor: string | null; old_row: Record<string, unknown> | null; new_row: Record<string, unknown> | null };
@@ -44,7 +44,7 @@ export default async function MovementDetail({ params, searchParams }: {
   const { supabase, me, t, lang } = await requireMe();
   const { data: m } = await supabase.from('movements').select(`*,
       account:accounts!movements_account_id_fkey(name_it, name_fr, location, kind, holder),
-      to_account:accounts!movements_to_account_id_fkey(name_it, name_fr, currency),
+      to_account:accounts!movements_to_account_id_fkey(name_it, name_fr, currency, kind),
       category:categories(code, name_it, name_fr), project:projects(name), grant:grants(id, title), counterparty:counterparties(name),
       method:payment_methods(name_it, name_fr)`).eq('id', id).maybeSingle<M>();
   if (!m) notFound();
@@ -301,6 +301,15 @@ export default async function MovementDetail({ params, searchParams }: {
             </Panel>
           )}
 
+          {writer && me!.role !== 'operator' && !m.reverses_id && m.kind === 'transfer' && (m.to_account?.kind === 'advance' || m.account?.kind === 'advance') && (
+            <Panel title={t('gen_docs')} pad>
+              <div className="gen-docs">
+                {m.to_account?.kind === 'advance' && m.account?.kind !== 'advance' && <Link className="btn small" href={`/documenti-emessi/nuovo?tipo=DIC&tpl=adv&mov=${m.id}`}>{L('Riepilogo anticipi dell\'anno', 'Récapitulatif des avances de l\'année')}</Link>}
+                {m.to_account?.currency && m.to_account.currency !== m.currency && <Link className="btn small" href={`/documenti-emessi/nuovo?tipo=DIC&tpl=fx&mov=${m.id}`}>{L('Nota di cambio', 'Note de change')}</Link>}
+              </div>
+              <p className="hint" style={{ margin: '8px 0 0' }}>{L('Il riepilogo elenca tutti i giroconti dell\'anno verso questo conto anticipi e, una volta emesso e firmato, si allega a ciascuno.', 'Le récapitulatif liste tous les virements de l\'année vers ce compte d\'avances ; une fois émis et signé, il est joint à chacun.')}</p>
+            </Panel>
+          )}
           {writer && me!.role !== 'operator' && !m.reverses_id && m.kind !== 'transfer' && (
             <Panel title={t('gen_docs')} pad>
               <div className="gen-docs">

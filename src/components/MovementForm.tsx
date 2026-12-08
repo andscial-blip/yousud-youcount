@@ -340,7 +340,7 @@ function Form({ refData: R, t, initial, prefill: P, onQueued }: Props & { onQueu
     docDate: R.role === 'operator' && !!docDate && Date.parse(docDate) - Date.now() > 0.5 * 864e5,
     toAmount: kind === 'transfer' && !parseAmount(toAmountTxt),
     category: kind !== 'transfer' && !categoryId, project: kind === 'expense' && !projectId,
-    rate: currency === 'MGA' && !rate, noDocReason: kind !== 'transfer' && noDoc && noDocReason.trim().length < 5,
+    rate: currency === 'MGA' && !rate, noDocReason: noDoc && noDocReason.trim().length < 5,
     // descrizione obbligatoria per registrare (un movimento «Uscita» senza testo non si riconosce più); giustificativo se la regola è attiva:
     // tutti i campi mancanti si vedono insieme, non a tappe (revisione del 15/11)
     desc: kind !== 'transfer' && description.trim().length < 3,
@@ -402,7 +402,7 @@ function Form({ refData: R, t, initial, prefill: P, onQueued }: Props & { onQueu
       project_id: kind === 'transfer' ? null : projectId || null,
       grant_id: kind === 'transfer' ? null : grantId || null,
       counterparty_id: counterparty, payment_method_id: methodId || null, notes: notes.trim() || null,
-      no_doc_reason: kind !== 'transfer' && noDoc ? noDocReason.trim() : null, status,
+      no_doc_reason: noDoc ? noDocReason.trim() : null, status,
       document_ids: docs.filter((d) => d.id).map((d) => d.id), device_id: deviceId(),
       ai_extracted: Object.keys(ai).length > 0 || undefined,
     });
@@ -611,8 +611,8 @@ function Form({ refData: R, t, initial, prefill: P, onQueued }: Props & { onQueu
           )}
         </div>
       )}
-      {kind !== 'transfer' && <label className="check"><input type="checkbox" checked={noDoc} onChange={(e) => setNoDoc(e.target.checked)} /> {t.f_no_doc}</label>}
-      {kind !== 'transfer' && noDoc && (
+      <label className="check"><input type="checkbox" checked={noDoc} onChange={(e) => setNoDoc(e.target.checked)} /> {t.f_no_doc}</label>
+      {noDoc && (
         <div className="field">
           <label htmlFor="nodoc">{t.f_no_doc_reason}</label>
           <input className="input" id="nodoc" aria-invalid={touched && shown.noDocReason ? true : undefined} value={noDocReason} onChange={(e) => setNoDocReason(e.target.value)} />

@@ -608,3 +608,10 @@ Richiesta di Andrea: «l'app mi fa direttamente la prima nota?» → no; propost
 - Entrate G&G (11, 38.296 €) già sul progetto École Piccolino.
 - Numerazione: MOV-anno-NNN è il numero progressivo di registrazione e non si rinumera; l'ordine cronologico è quello di elenco movimenti e prima nota (colonna N. per data).
 - 08/12: ordinamento dei movimenti (Data, N. registrazione, Descrizione, Importo). Decisione di Andrea: rinumerazione cronologica unica di tutti i movimenti 2026 quando i giustificativi del Madagascar saranno completi; poi numerazione bloccata. Al momento della rinumerazione: backup, rinumerare anche i nomi dei file archiviati in Drive che contengono il numero (drive_targets usa il ref), controllare ref_counters.
+
+## 08/12 (2) – Bonifico misto, giroconti, documenti anticipi
+- Bonifico 05/01 di 300 € diviso: MOV-2026-217 (240 €, E101 erogazioni liberali: donazioni, 3 calendari, yoga) e MOV-2026-218 (60 €, E104 quote 2025 e 2026, 2 × 30 €). Backup in `backup_20261207.movements_20261208`.
+- 33 giroconti registrati: motivo «documentato dall'estratto conto Banca Italia 2026» (backup `backup_20261207.transfers_20261208`). I 17 verificati non si toccano (immutabili): ricevono il riepilogo anticipi come allegato.
+- Nuovi modelli di dichiarazione (DIC): `adv` riepilogo anticipi dell'anno (righe e mov_ids calcolati dalla pagina, firmato dal referente) e `fx` nota di cambio. Bottoni nel dettaglio dei giroconti verso/tra conti anticipi.
+- Migrazione `20261208000100_adv_summary_attach`: `issued_doc_attach` allega il riepilogo a tutti i giroconti elencati (testata in transazione annullata: 47/47, compresi 14 verificati).
+- Il motivo di assenza del giustificativo ora si può indicare anche sui giroconti. Nessun obbligo a livello di database: i flussi anticipi salvano il giroconto prima della firma della ricevuta di consegna.

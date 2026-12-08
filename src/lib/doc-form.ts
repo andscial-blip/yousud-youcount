@@ -1,5 +1,5 @@
 import { parseAmount } from './amount';
-import { notTotals, type DocType, type NotLine, type NrsLine } from './doc-model';
+import { notTotals, type AdvRow, type DocType, type NotLine, type NrsLine } from './doc-model';
 
 // Lettura del modulo di un documento: la usano l'anteprima live (browser) e il salvataggio (server), così
 // l'anteprima mostra esattamente ciò che verrà salvato.
@@ -11,10 +11,19 @@ export function readDocForm(f: FormData) {
   const type = str(f, 'type') as DocType;
   const data: Record<string, unknown> = {};
   for (const k of ['causale', 'causale_txt', 'method', 'desc', 'period', 'activity', 'role', 'code', 'supplier', 'need_by', 'reason', 'ref', 'pay_by',
-    'received_on', 'paid_on', 'tpl', 'title', 'body', 'body_fr', 'declarant', 'year', 'hours', 'delivery_by', 'delivery_place', 'terms'])
+    'received_on', 'paid_on', 'tpl', 'title', 'body', 'body_fr', 'declarant', 'year', 'hours', 'delivery_by', 'delivery_place', 'terms', 'mandate', 'place'])
     if (str(f, k)) data[k] = str(f, k);
   for (const k of ['deduc', 'bollo_exempt', 'volunteer', 'advance']) data[k] = f.get(k) === 'on';
   let amount: number | null = parseAmount(str(f, 'amount'));
+  // riepilogo anticipi: righe e movimenti arrivano già calcolati dalla pagina (campo nascosto), il totale è la loro somma
+  if (type === 'DIC' && data.tpl === 'adv') {
+    let rows: AdvRow[] = [];
+    try { rows = (JSON.parse(str(f, 'rows') || '[]') as AdvRow[]).filter((r) => r && Number(r.amt)); } catch { rows = []; }
+    data.rows = rows.map((r) => ({ date: String(r.date), ref: String(r.ref ?? ''), amt: Number(r.amt) }));
+    try { data.mov_ids = (JSON.parse(str(f, 'mov_ids') || '[]') as string[]).filter((id) => /^[0-9a-f-]{36}$/.test(id)); } catch { data.mov_ids = []; }
+    amount = Math.round(rows.reduce((s, r) => s + Number(r.amt), 0) * 100) / 100;
+  }
+  if (type === 'DIC' && data.tpl === 'fx') data.mga = n(f.get('mga'));
   if (type === 'NOT' || type === 'BDC') {
     const lines: NotLine[] = [];
     for (let i = 0; i < LINES[type]; i++) { const d = str(f, `l${i}_d`), p = n(f.get(`l${i}_p`)); if (d || p) lines.push({ d, q: n(f.get(`l${i}_q`)) || 1, p }); }

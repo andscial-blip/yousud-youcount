@@ -39,7 +39,10 @@ export const DOC_GROUPS: { k: string; it: string; fr: string; types: DocType[] }
   { k: 'altri', it: 'Note di debito e ordini', fr: 'Notes de débit et commandes', types: ['NDD', 'BDC'] },
 ];
 export const DIC_TPL = { vol: ['Attestazione di volontariato', 'Attestation de bénévolat'], don: ['Riepilogo annuale delle donazioni', 'Récapitulatif annuel des dons'],
+  adv: ['Dichiarazione di ricevimento anticipi', 'Déclaration de réception des avances'], fx: ['Nota di cambio', 'Note de change'],
   free: ['Dichiarazione libera', 'Déclaration libre'] } as const;
+// Riga del riepilogo anticipi: un giroconto verso il conto anticipi (data, numero del movimento, importo in euro)
+export type AdvRow = { date: string; ref: string; amt: number };
 
 const BLANK = '________';
 const v = (s: unknown) => (s != null && String(s).trim() ? String(s).trim() : BLANK);
@@ -185,10 +188,36 @@ export function buildModel(d: DocData, org: Org): Model {
         : `${org.name}${org.runts ? ` (${org.runts})` : ''} atteste avoir reçu de ${party(l)} au cours de l'année ${v(x.year)} des dons pour un total de ${m(d.amount, l)}, destinés aux activités statutaires.`);
       P((l) => l === 'it' ? 'I versamenti tracciabili danno diritto alle agevolazioni dell\'art. 83 D.Lgs. 117/2017 secondo le condizioni di legge. Da verificare con il commercialista prima dell\'invio.'
         : 'Les versements traçables ouvrent droit aux avantages fiscaux italiens prévus par l\'art. 83 D.Lgs. 117/2017, dans les conditions prévues par la loi.');
+    } else if (tpl === 'adv') {
+      // 8/12: riepilogo dei bonifici al referente in Madagascar, firmato una volta da chi li ha ricevuti
+      const rows = ((x.rows as AdvRow[]) ?? []).filter((r) => num(r.amt));
+      const tot = Math.round(rows.reduce((s, r) => s + num(r.amt), 0) * 100) / 100;
+      const eu = (a: unknown, l: 'it' | 'fr') => money(num(a), d.currency, l);
+      const role = x.role ? `, ${x.role},` : ',';
+      P((l) => l === 'it'
+        ? `Il/La sottoscritto/a ${party(l)}${role} dichiara di aver ricevuto da ${org.name}${x.period ? ` nel periodo ${x.period}` : x.year ? ` nell'anno ${x.year}` : ''} le somme elencate di seguito, per un totale di ${eu(tot, l)}, come anticipo per le spese delle attività dell'associazione in Madagascar${x.mandate ? `, secondo quanto autorizzato da: ${x.mandate}` : ''}.`
+        : `Je soussigné(e) ${party(l)}${role} déclare avoir reçu de ${org.name}${x.period ? ` sur la période ${x.period}` : x.year ? ` au cours de l'année ${x.year}` : ''} les sommes indiquées ci-dessous, pour un total de ${eu(tot, l)}, à titre d'avance pour les dépenses des activités de l'association à Madagascar${x.mandate ? `, conformément à : ${x.mandate}` : ''}.`);
+      blocks.push({ k: 'table', head: [J('Data', 'Date'), J('Movimento', 'Mouvement'), J('Importo', 'Montant')],
+        rows: rows.map((r) => [date(r.date), r.ref || '–', eu(r.amt, l0)]), num: [2] });
+      blocks.push({ k: 'totals', rows: [[J('Totale ricevuto', 'Total reçu'), eu(tot, l0), true]] });
+      P((l) => l === 'it'
+        ? 'Il/La sottoscritto/a si impegna a usare queste somme solo per le attività dell\'associazione, a documentare ogni spesa con ricevuta o autocertificazione e a restituire o rendicontare l\'eventuale residuo.'
+        : 'Le/la soussigné(e) s\'engage à utiliser ces sommes uniquement pour les activités de l\'association, à justifier chaque dépense par un reçu ou une attestation sur l\'honneur et à restituer ou justifier le solde éventuel.');
+      blocks.push({ k: 'sig', labels: [`${J('Il dichiarante', 'Le/la déclarant(e)')} – ${v(d.party_name)}`, `${J('Per', 'Pour')} ${org.name}${sign ? ` – ${sign}` : ''}`] });
+    } else if (tpl === 'fx') {
+      // 8/12: cambio o prelievo di euro in ariary, quando manca la ricevuta dell'ufficio cambi o lo scontrino del prelievo
+      const eur = num(d.amount), mga = num(x.mga);
+      const r = eur && mga ? mga / eur : 0;
+      P((l) => l === 'it'
+        ? `Il/La sottoscritto/a ${party(l)} dichiara di aver convertito in data ${date(String(x.received_on || d.doc_date))} la somma di ${eur ? money(eur, 'EUR', l) : BLANK}, ottenendo ${mga ? money(mga, 'MGA', l) : BLANK}${r ? ` (1\u00a0€ = ${fxRate(r, l)})` : ''}${x.method ? `, tramite ${low(String(x.method))}` : ''}${x.place ? `, presso ${x.place}` : ''}, per le attività di ${org.name}.`
+        : `Je soussigné(e) ${party(l)} déclare avoir converti le ${date(String(x.received_on || d.doc_date))} la somme de ${eur ? money(eur, 'EUR', l) : BLANK}, en obtenant ${mga ? money(mga, 'MGA', l) : BLANK}${r ? ` (1\u00a0€ = ${fxRate(r, l)})` : ''}${x.method ? `, par ${low(String(x.method))}` : ''}${x.place ? `, auprès de ${x.place}` : ''}, pour les activités de ${org.name}.`);
+      P((l) => l === 'it' ? 'La ricevuta del cambio o lo scontrino del prelievo, se disponibili, vanno allegati allo stesso movimento.'
+        : 'Le reçu de change ou le ticket de retrait, s\'ils existent, sont joints au même mouvement.');
+      blocks.push({ k: 'sig', labels: [`${J('Il dichiarante', 'Le/la déclarant(e)')} – ${v(d.party_name)}`, `${J('Visto', 'Visa')}${sign ? ` – ${sign}` : ''}`] });
     } else {
       ls.forEach((l, i) => { const t = String((l === 'fr' ? x.body_fr || x.body : x.body) ?? ''); (t || BLANK).split(/\n{2,}/).forEach((para) => blocks.push({ k: 'p', text: para.trim(), soft: i > 0 })); });
     }
-    blocks.push({ k: 'sig', labels: [`${J('Per', 'Pour')} ${org.name}${x.declarant ? ` – ${x.declarant}` : sign ? ` – ${sign}` : ''}`, J('Timbro dell\'ente', 'Cachet de l\'organisme')] });
+    if (tpl !== 'adv' && tpl !== 'fx') blocks.push({ k: 'sig', labels: [`${J('Per', 'Pour')} ${org.name}${x.declarant ? ` – ${x.declarant}` : sign ? ` – ${sign}` : ''}`, J('Timbro dell\'ente', 'Cachet de l\'organisme')] });
   } else if (d.type === 'BDC') {
     title = J('Buono d\'ordine', 'Bon de commande');
     const lines = ((x.lines as NotLine[]) ?? []).filter((r) => r.d || num(r.p));
@@ -221,7 +250,7 @@ export function buildModel(d: DocData, org: Org): Model {
   if (d.project_name && d.type !== 'ASP') { const fr = prjName(d.project_name, 'fr'); meta.push([J('Progetto', 'Projet'), d.lang === 'fr' ? fr : d.lang === 'both' && fr !== d.project_name ? `${d.project_name} / ${fr}` : d.project_name]); }   // N-6
   const orgLine = [org.address, org.tax_id ? `C.F.\u00a0${org.tax_id}` : null].filter(Boolean).join(' · ');
   const footer = [org.runts, org.email, org.phone?.replace(/ /g, '\u00a0'), org.web].filter(Boolean).join(' · ');
-  const fxNote = fx && !(d.type === 'DIC' && !Number(d.amount)) ? J(`Cambio applicato: 1\u00a0€ = ${fxRate(fx, 'it')}`, `Taux appliqué\u00a0: 1\u00a0€ = ${fxRate(fx, 'fr')}`) : null;
+  const fxNote = fx && !(d.type === 'DIC' && (!Number(d.amount) || x.tpl === 'adv' || x.tpl === 'fx')) ? J(`Cambio applicato: 1\u00a0€ = ${fxRate(fx, 'it')}`, `Taux appliqué\u00a0: 1\u00a0€ = ${fxRate(fx, 'fr')}`) : null;
   return { title, number: d.number, meta, blocks, org, draftLabel: J('BOZZA – non valida', 'BROUILLON – non valable'), placeDate: J('Luogo e data:', 'Lieu et date\u00a0:'),
     orgLine, footer, fxNote };
 }

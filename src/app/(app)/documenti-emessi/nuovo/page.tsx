@@ -10,7 +10,7 @@ import { DOC_GROUPS } from '@/lib/doc-model';
 export const dynamic = 'force-dynamic';
 
 // Nuovo documento: precompilato dal movimento quando si arriva dal dettaglio (?mov=…).
-export default async function NewDoc({ searchParams }: { searchParams: Promise<{ tipo?: string; mov?: string; err?: string; da?: string; progetto?: string }> }) {
+export default async function NewDoc({ searchParams }: { searchParams: Promise<{ tipo?: string; mov?: string; err?: string; da?: string; progetto?: string; tpl?: string }> }) {
   const sp = await searchParams;
   const { supabase, me, lang } = await requireMe();
   const L = (it: string, fr: string) => (lang === 'fr' ? fr : it);
@@ -20,10 +20,10 @@ export default async function NewDoc({ searchParams }: { searchParams: Promise<{
     supabase.from('projects').select('id, name').eq('active', true).order('name'),
     supabase.from('payment_methods').select('name_it, name_fr').order('sort'),
     /^[0-9a-f-]{36}$/.test(sp.mov ?? '') ? supabase.from('movements')
-      .select('id, ref, fx_rate, op_date, amount, currency, description, project_id, counterparty_id, paid_by, counterparty:counterparties(name), method:payment_methods(name_it, name_fr)')
+      .select('id, ref, kind, account_id, to_account_id, to_amount, fx_rate, op_date, amount, currency, description, project_id, counterparty_id, paid_by, counterparty:counterparties(name), method:payment_methods(name_it, name_fr)')
       .eq('id', sp.mov!).maybeSingle() : Promise.resolve({ data: null }),
   ]);
-  type Mv = { id: string; ref: string | null; fx_rate: string | null; op_date: string; amount: string; currency: string; description: string | null; project_id: string | null; counterparty_id: string | null;
+  type Mv = { id: string; ref: string | null; kind: string; account_id: string | null; to_account_id: string | null; to_amount: string | null; fx_rate: string | null; op_date: string; amount: string; currency: string; description: string | null; project_id: string | null; counterparty_id: string | null;
     paid_by: string | null; counterparty: { name: string } | null; method: { name_it: string; name_fr: string | null } | null };
   const m = mv.data as unknown as Mv | null;
   const priv = m?.counterparty_id && can(me, STAFF)
@@ -43,6 +43,27 @@ export default async function NewDoc({ searchParams }: { searchParams: Promise<{
       lines: type === 'NOT' ? [{ d: m.description ?? '', q: 1, p: Number(m.amount) }] : type === 'NRS' ? [{ date: m.op_date, d: m.description ?? '', amt: Number(m.amount), doc: true }] : undefined,
       deduc: false } : { deduc: false },   // la nota sulle agevolazioni fiscali si aggiunge solo se chi emette la spunta (21/11)
   };
+  // 8/12: documenti dei giroconti verso il referente in Madagascar (riepilogo anticipi, nota di cambio)
+  const dicTpl = type === 'DIC' && (sp.tpl === 'adv' || sp.tpl === 'fx') && m?.kind === 'transfer' && !src ? sp.tpl : null;
+  if (dicTpl && m) {
+    const { data: accs } = await supabase.from('accounts').select('id, kind, holder, name_it').in('id', [m.account_id, m.to_account_id].filter(Boolean) as string[]);
+    const from = accs?.find((a) => a.id === m.account_id), to = accs?.find((a) => a.id === m.to_account_id);
+    if (dicTpl === 'adv' && to?.kind === 'advance') {
+      const year = m.op_date.slice(0, 4);
+      const [{ data: tr }, { data: adv }] = await Promise.all([
+        supabase.from('movements').select('id, ref, op_date, amount, account_id').eq('kind', 'transfer').eq('to_account_id', to.id).neq('status', 'draft')
+          .is('reverses_id', null).gte('op_date', `${year}-01-01`).lte('op_date', `${year}-12-31`).order('op_date').order('recorded_at'),
+        supabase.from('accounts').select('id').eq('kind', 'advance'),
+      ]);
+      const advIds = new Set((adv ?? []).map((a) => a.id));
+      const rows = (tr ?? []).filter((r) => !advIds.has(r.account_id));   // solo ciò che arriva da banca o cassa, non i passaggi tra conti anticipi
+      Object.assign(init, { currency: m.currency, amount: '', project_id: null, party_name: to.holder ?? to.name_it ?? '', party_tax_id: '', party_address: '',
+        data: { tpl: 'adv', year, rows: rows.map((r) => ({ date: r.op_date, ref: r.ref ?? '', amt: Number(r.amount) })), mov_ids: rows.map((r) => r.id) } });
+    } else if (dicTpl === 'fx') {
+      Object.assign(init, { currency: 'EUR', amount: m.currency === 'EUR' ? Number(m.amount) : '', project_id: null, party_name: from?.holder ?? to?.holder ?? '', party_tax_id: '', party_address: '',
+        data: { tpl: 'fx', mga: m.currency === 'EUR' && m.to_amount ? Number(m.to_amount) : undefined, received_on: m.op_date } });
+    }
+  }
   const fromNumber = src?.number ?? null;
   const ctx = await docFormContext(supabase);
   return (

@@ -2,7 +2,7 @@
 import { orgYear } from '@/lib/today';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { buildModel, DIC_TPL, DOC_TYPES, type DocType, type NotLine, type NrsLine, type Org } from '@/lib/doc-model';
+import { buildModel, DIC_TPL, DOC_TYPES, type AdvRow, type DocType, type NotLine, type NrsLine, type Org } from '@/lib/doc-model';
 import { LINES, pickRate, readDocForm } from '@/lib/doc-form';
 import { money, rate as fxRate } from '@/lib/format';
 import { saveDoc } from '@/app/(app)/documenti-emessi/actions';
@@ -59,13 +59,15 @@ export function DocForm({ init, lang, projects, methods, back, org, rates, movem
   const partyLabel = { RIC: L('Ricevuto da', 'Reçu de'), QUI: L('Percipiente (chi riceve il pagamento)', 'Bénéficiaire (qui reçoit le paiement)'),
     NOT: L('Prestatore', 'Prestataire'), NRS: L('Richiedente (volontario o collaboratore)', 'Demandeur (bénévole ou collaborateur)'),
     ASP: L('Richiedente (chi farà la spesa)', 'Demandeur (qui fera la dépense)'), NDD: L('Destinatario (chi deve pagare)', 'Destinataire (qui doit payer)'),
-    DIC: tpl === 'vol' ? L('Volontario/a', 'Bénévole') : tpl === 'don' ? L('Donatore', 'Donateur') : L('Destinatario (facoltativo)', 'Destinataire (facultatif)'),
+    DIC: tpl === 'vol' ? L('Volontario/a', 'Bénévole') : tpl === 'don' ? L('Donatore', 'Donateur') : tpl === 'adv' ? L('Chi ha ricevuto gli anticipi (firma)', 'Qui a reçu les avances (signe)')
+      : tpl === 'fx' ? L('Chi ha fatto il cambio o il prelievo (firma)', 'Qui a fait le change ou le retrait (signe)') : L('Destinatario (facoltativo)', 'Destinataire (facultatif)'),
     BDC: L('Fornitore', 'Fournisseur') }[t];
   const lines = (x.lines as (NotLine & NrsLine)[] | undefined) ?? [];
   const [nrsShown, setNrsShown] = useState(Math.max(2, lines.length));
   const num = (v: number | string | null | undefined) => (v == null || v === '' ? '' : String(Number(v)).replace('.', ','));
-  const withAmount = t !== 'NOT' && t !== 'NRS' && t !== 'BDC' && (t !== 'DIC' || tpl === 'don');
-  const noMoney = t === 'DIC' && tpl !== 'don';
+  const withAmount = t !== 'NOT' && t !== 'NRS' && t !== 'BDC' && (t !== 'DIC' || tpl === 'don' || tpl === 'fx');
+  const noMoney = t === 'DIC' && tpl !== 'don';   // riepilogo anticipi e nota di cambio: importi in valuta fissa, senza conversione
+  const advRows = (x.rows as AdvRow[] | undefined) ?? [];
   const qtyLines = t === 'NOT' || t === 'BDC';
 
   return (
@@ -102,7 +104,7 @@ export function DocForm({ init, lang, projects, methods, back, org, rates, movem
         <div className="field"><label htmlFor="df-cur">{L('Valuta di inserimento', 'Devise de saisie')}</label>
           <select className="input" id="df-cur" name="currency" defaultValue={init.currency}><option>EUR</option><option>MGA</option></select></div>)}
 
-        {withAmount && <Fld x={x} k="amount" label={t === 'ASP' ? L('Importo massimo autorizzato', 'Montant maximum autorisé') : t === 'DIC' ? L('Totale donato nell\'anno', 'Total donné dans l\'année') : L('Importo', 'Montant')} type="num" def={num(init.amount)} req />}
+        {withAmount && <Fld x={x} k="amount" label={t === 'ASP' ? L('Importo massimo autorizzato', 'Montant maximum autorisé') : t === 'DIC' ? (tpl === 'fx' ? L('Euro convertiti o prelevati', 'Euros changés ou retirés') : L('Totale donato nell\'anno', 'Total donné dans l\'année')) : L('Importo', 'Montant')} type="num" def={num(init.amount)} req />}
         {!noMoney && <p className="hint span2 de-fx" aria-live="polite">{fxInfo}</p>}
         {(t === 'RIC' || t === 'QUI' || t === 'NOT' || t === 'ASP' || t === 'BDC') && <Fld x={x} k="method" label={L('Modalità di pagamento', 'Mode de paiement')} list="df-methods" />}
 
@@ -136,7 +138,24 @@ export function DocForm({ init, lang, projects, methods, back, org, rates, movem
           <Fld x={x} k="pay_by" label={L('Da pagare entro', 'À payer avant le')} type="date" />
         </>}
         {t === 'DIC' && <>
-          <Fld x={x} k="declarant" label={L('Chi firma (nome e cognome)', 'Signataire (nom et prénom)')} def={s('declarant') || signer.name || ''} />
+          {tpl !== 'adv' && tpl !== 'fx' && <Fld x={x} k="declarant" label={L('Chi firma (nome e cognome)', 'Signataire (nom et prénom)')} def={s('declarant') || signer.name || ''} />}
+          {tpl === 'adv' && <>
+            <input type="hidden" name="rows" value={JSON.stringify(advRows)} />
+            <input type="hidden" name="mov_ids" value={JSON.stringify((x.mov_ids as string[] | undefined) ?? [])} />
+            <Fld x={x} k="role" label={L('Ruolo di chi firma', 'Rôle du signataire')} ph={L('es. vicepresidente e referente in Madagascar', 'ex. vice-président et référent à Madagascar')} />
+            <Fld x={x} k="year" label={L('Anno', 'Année')} />
+            <Fld x={x} k="mandate" label={L('Autorizzazione (delibera, data)', 'Autorisation (délibération, date)')} span ph={L('es. delibera del Consiglio Direttivo del …', 'ex. délibération du Conseil d\'administration du …')} />
+            <div className="field span2"><span className="flabel">{L(`Bonifici inclusi: ${advRows.length}`, `Virements inclus : ${advRows.length}`)}</span>
+              <p className="hint" style={{ margin: 0 }}>{advRows.length
+                ? L('Sono tutti i giroconti dell\'anno verso questo conto anticipi. Una volta emesso, il documento si allega a ciascuno.', 'Ce sont tous les virements internes de l\'année vers ce compte d\'avances. Une fois émis, le document est joint à chacun.')
+                : L('Nessun giroconto trovato: apri il documento dal dettaglio di un giroconto verso il conto anticipi.', 'Aucun virement trouvé : ouvrez le document depuis le détail d\'un virement vers le compte d\'avances.')}</p></div>
+          </>}
+          {tpl === 'fx' && <>
+            <Fld x={x} k="mga" label={L('Ariary ottenuti', 'Ariary obtenus')} type="num" def={x.mga ? num(x.mga as number) : ''} req />
+            <Fld x={x} k="received_on" label={L('Data del cambio o del prelievo', 'Date du change ou du retrait')} type="date" />
+            <Fld x={x} k="method" label={L('Come (cambio, prelievo bancomat…)', 'Comment (change, retrait…)')} />
+            <Fld x={x} k="place" label={L('Dove (ufficio cambi, banca, città)', 'Où (bureau de change, banque, ville)')} />
+          </>}
           {tpl === 'vol' && <>
             <Fld x={x} k="period" label={L('Periodo', 'Période')} ph={L('es. marzo–settembre 2026', 'ex. mars–septembre 2026')} />
             <Fld x={x} k="hours" label={L('Ore (facoltativo)', 'Heures (facultatif)')} type="num" />
