@@ -24,7 +24,7 @@ type Row = {
 const PAGE = 40;   // pagine corte: su telefono 100 schede erano 15.000 px (revisione 14/11)
 const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
 const isId = (v: string) => /^[0-9a-f-]{36}$/.test(v);
-const KEYS = ['mie', 'stato', 'q', 'progetto', 'conto', 'dal', 'al', 'codice', 'tipo', 'cp', 'metodo', 'valuta', 'doc', 'demo', 'ord', 'p'] as const;
+const KEYS = ['mie', 'da', 'stato', 'q', 'progetto', 'conto', 'dal', 'al', 'codice', 'tipo', 'cp', 'metodo', 'valuta', 'doc', 'demo', 'ord', 'p'] as const;
 type SP = Partial<Record<(typeof KEYS)[number] | 'ok' | 'err', string>>;
 
 // Registro dei movimenti: ricerca e filtri combinabili (tutti nell'indirizzo, quindi salvabili e condivisibili),
@@ -42,11 +42,14 @@ export default async function Movements({ searchParams }: { searchParams: Promis
     tipo: ['income', 'expense', 'transfer'].includes(sp.tipo ?? '') ? sp.tipo! : '',
     cur: ['EUR', 'MGA'].includes(sp.valuta ?? '') ? sp.valuta! : '', doc: ['si', 'no', 'manca'].includes(sp.doc ?? '') ? sp.doc! : '',
     demo: ['si', 'no'].includes(sp.demo ?? '') ? sp.demo! : '',
+    // «Inserito da» (09/12): sostituisce «solo i miei» (mie=1, tenuto per i vecchi link)
+    by: isId(sp.da ?? '') ? sp.da! : '',
   };
   // l'operatore vede per prima cosa i propri movimenti; «Tutti» mostra anche quelli dei progetti assegnati (revisione operatore, 16/11)
   const isOp = me!.role === 'operator';
   // 1/12: l'operatore vede soltanto i movimenti inseriti da lui (scelta del committente); niente più «Tutti»
-  const mine = isOp ? true : sp.mie === '1';
+  const mine = isOp;
+  if (!isOp && !f.by && sp.mie === '1') f.by = me!.id;
   const page = Math.max(1, Math.min(1000, Number(sp.p) || 1));
   // ordinamento (8/12): data dell'operazione (predefinito, dalla più recente), numero di registrazione, descrizione, importo in euro
   const ORD = ['data', 'data_su', 'rif', 'rif_giu', 'desc', 'desc_giu', 'importo', 'importo_su'] as const;
@@ -99,12 +102,13 @@ export default async function Movements({ searchParams }: { searchParams: Promis
     // «Giustificativo mancante» (08/12): spese senza file allegato, esclusi gli addebiti di banca e piattaforme (campo calcolato doc_missing)
     if (f.doc === 'manca') q = q.eq('doc_missing', true);
     if (f.demo) q = q.eq('demo', f.demo === 'si');
+    if (f.by && !isOp) q = q.eq('created_by', f.by);
     if (mine) q = q.eq('created_by', me!.id);
     else if (isOp) q = q.or(`created_by.eq.${me!.id},and(account_id.in.(${opAcc.join(',') || '00000000-0000-0000-0000-000000000000'}),or(to_account_id.is.null,to_account_id.in.(${opAcc.join(',') || '00000000-0000-0000-0000-000000000000'})),or(category_id.is.null,category_id.not.in.(${hrCats.join(',') || '00000000-0000-0000-0000-000000000000'})))`);
     return q as Q;
   };
   const admin = can(me, ['super_admin', 'admin']);
-  const [{ data, error, count }, { data: sums }, { data: projects }, { data: accounts }, { data: cats }, { data: cps }, { data: pms }, { count: allCount }, { data: bk }, { count: nRec0 }] = await Promise.all([
+  const [{ data, error, count }, { data: sums }, { data: projects }, { data: accounts }, { data: cats }, { data: cps }, { data: pms }, { count: allCount }, { data: bk }, { count: nRec0 }, { data: users }, { count: demoAll }] = await Promise.all([
     sortQ(apply(supabase.from('movements')
       .select(`id, ref, op_date, kind, status, demo, description, amount, currency, sign, amount_eur, reverses_id, no_doc_reason, reimb_status, paid_by, docs:movement_documents(count), sc:self_certs(signed_at),
              account:accounts!movements_account_id_fkey(name_it, name_fr), category:categories(code), project:projects(name), counterparty:counterparties(name),
@@ -122,6 +126,10 @@ export default async function Movements({ searchParams }: { searchParams: Promis
     admin ? supabase.from('settings').select('value').eq('key', 'last_backup').maybeSingle() : Promise.resolve({ data: null }),
     // «da verificare» conta anche i giroconti, come Dashboard e Verifica (i totali di entrate e uscite invece li escludono); in parallelo, non dopo
     apply(supabase.from('movements').select('id', { count: 'exact', head: true })).eq('status', 'recorded'),
+    // chi ha inserito i movimenti (filtro «Inserito da»); l'operatore vede comunque solo i propri
+    isOp ? Promise.resolve({ data: [] as { id: string; full_name: string | null }[] }) : supabase.from('profiles').select('id, full_name').order('full_name').returns<{ id: string; full_name: string | null }[]>(),
+    // il filtro «Dati» (reali/DEMO) compare solo se nel database ci sono movimenti dimostrativi
+    isOp ? Promise.resolve({ count: 0 }) : supabase.from('movements').select('id', { count: 'exact', head: true }).eq('demo', true),
   ]);
   const total = count ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE));
@@ -152,7 +160,7 @@ export default async function Movements({ searchParams }: { searchParams: Promis
     if (i == null) continue;
     bN[i]!++; if (r.kind === 'income') bIn[i]! += v; else if (r.kind === 'expense') bOut[i]! += v;
   }
-  const cur: SP = { mie: isOp ? (mine ? '' : '0') : (mine ? '1' : ''), stato, q: term, progetto: f.prj, conto: f.acc, dal: f.from, al: f.to, codice: f.cat, tipo: f.tipo, cp: f.cp, metodo: f.pm, valuta: f.cur, doc: f.doc, demo: f.demo, ord: ord === 'data' ? '' : ord };
+  const cur: SP = { mie: '', da: f.by, stato, q: term, progetto: f.prj, conto: f.acc, dal: f.from, al: f.to, codice: f.cat, tipo: f.tipo, cp: f.cp, metodo: f.pm, valuta: f.cur, doc: f.doc, demo: f.demo, ord: ord === 'data' ? '' : ord };
   const qs = (over: SP) => { const u = new URLSearchParams(); for (const [k, x] of Object.entries({ ...cur, p: '', ...over })) if (x) u.set(k, String(x)); return u.toString(); };
   const href = (over: SP) => { const s = qs(over); return s ? `/movimenti?${s}` : '/movimenti'; };
   // intestazione cliccabile: primo clic nel verso naturale, secondo clic nel verso opposto
@@ -168,7 +176,7 @@ export default async function Movements({ searchParams }: { searchParams: Promis
     { k: flip('desc', 'desc_giu'), label: `${L('Descrizione', 'Description')}${ord === 'desc' ? ' A–Z' : ord === 'desc_giu' ? ' Z–A' : ''}`, on: ord === 'desc' || ord === 'desc_giu' },
     { k: flip('importo', 'importo_su'), label: `${L('Importo', 'Montant')}${ord === 'importo' ? ' ↓' : ord === 'importo_su' ? ' ↑' : ''}`, on: ord === 'importo' || ord === 'importo_su' },
   ];
-  const active = [f.prj, f.acc, f.from, f.to, f.cat, f.tipo, f.cp, f.pm, f.cur, f.doc, f.demo].filter(Boolean).length;
+  const active = [f.prj, f.acc, f.from, f.to, f.cat, f.tipo, f.cp, f.pm, f.cur, f.doc, f.demo, f.by].filter(Boolean).length;
   const now = orgNow(), y = now.getFullYear(), mo = now.getMonth();
   const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const periods: [string, string, string][] = [
@@ -242,7 +250,7 @@ export default async function Movements({ searchParams }: { searchParams: Promis
       {isOp && <p className="muted mv-oprow">{total === 1 ? L('1 movimento', '1 mouvement') : L(`${num(total, lang)} movimenti`, `${num(total, lang)} mouvements`)}{nRec > 0 && <> · <Link href={href({ stato: 'recorded' })}>{L(`${num(nRec, lang)} da verificare`, `${num(nRec, lang)} à vérifier`)}</Link></>}</p>}
 
       <Panel>
-        <FilterBar action="/movimenti" lang={lang} hidden={{ mie: cur.mie, ord: cur.ord }} search={{ value: term, placeholder: t('search_mov') }}
+        <FilterBar action="/movimenti" lang={lang} hidden={{ ord: cur.ord }} search={{ value: term, placeholder: t('search_mov') }}
           after={<a className="btn fb-exp" href={expHref} aria-label={expLabel} title={L('Scarica tutti i movimenti dell’anno: non segue i filtri', 'Télécharge tous les mouvements de l’année : ne suit pas les filtres')}><Ico name="download" /><span>{expLabel}</span></a>}
           active={active + (stato ? 1 : 0)} reset={term || stato || active > 0 ? '/movimenti' : null}
           result={total === 1 ? L('Mostra 1 movimento', 'Afficher 1 mouvement') : L(`Mostra ${num(total, lang)} movimenti`, `Afficher ${num(total, lang)} mouvements`)}
@@ -280,7 +288,10 @@ export default async function Movements({ searchParams }: { searchParams: Promis
                 <select className="input" name="doc" defaultValue={f.doc}><option value="">{t('all')}</option>
                   <option value="si">{L('Con giustificativo', 'Avec justificatif')}</option><option value="no">{L('Senza giustificativo (motivo indicato)', 'Sans justificatif (motif indiqué)')}</option>
                   <option value="manca">{L('Giustificativo mancante (spese ed entrate senza documento, esclusi addebiti di banca)', 'Justificatif manquant (dépenses et recettes sans document, hors frais bancaires)')}</option></select></label>
-              {!isOp && <label className="field"><span className="flabel">{L('Dati', 'Données')}</span>
+              {!isOp && <label className="field"><span className="flabel">{L('Inserito da', 'Saisi par')}</span>
+                <select className="input" name="da" defaultValue={f.by}><option value="">{t('all')}</option>
+                  {(users ?? []).map((u) => <option key={u.id} value={u.id}>{u.full_name || L('(senza nome)', '(sans nom)')}{u.id === me!.id ? L(' · io', ' · moi') : ''}</option>)}</select></label>}
+              {!isOp && ((demoAll ?? 0) > 0 || f.demo) && <label className="field"><span className="flabel">{L('Dati', 'Données')}</span>
                 <select className="input" name="demo" defaultValue={f.demo}><option value="">{L('Reali e dimostrativi', 'Réelles et de démonstration')}</option>
                   <option value="no">{L('Solo reali', 'Seulement réelles')}</option><option value="si">{L('Solo dimostrativi (DEMO)', 'Seulement DEMO')}</option></select></label>}
         </FilterBar>
